@@ -46,6 +46,7 @@ export default function StudentFeeDetailModal({ student, isOpen, onClose }) {
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentMode, setPaymentMode] = useState('Cash');
   const [remarks, setRemarks] = useState('');
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const monthNames = [
     "January", "February", "March", "April", "May", "June",
@@ -256,8 +257,6 @@ export default function StudentFeeDetailModal({ student, isOpen, onClose }) {
     setCurrentDate(d);
   };
 
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
-
   // Reset Fee Particulars for current month to defaults
   const handleResetParticulars = () => {
     const fs = currentStudent.feeStructure || {};
@@ -464,7 +463,7 @@ export default function StudentFeeDetailModal({ student, isOpen, onClose }) {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setWhatsAppReminderData({ student: currentStudent, dueAmount: totalRemainingBalance })}
+              onClick={() => setWhatsAppReminderData({ student: currentStudent, dueAmount: remainingForMonth })}
               className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
               title="Send WhatsApp Fee Due Reminder (Hindi / English)"
             >

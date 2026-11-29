@@ -6,7 +6,7 @@ import {
   CalendarCheck, CheckCircle2, XCircle, Clock, MessageSquare,
   FileSpreadsheet, Users, GraduationCap, Monitor, ChevronLeft,
   ChevronRight, Filter, Check, X, AlertTriangle, Share2, Printer, ArrowRight, Search, Download, FileText, Calendar,
-  MapPin, Navigation
+  MapPin, Navigation, Trash2
 } from 'lucide-react';
 import {
   exportAttendanceToExcel,
@@ -581,13 +581,10 @@ export default function AttendanceView() {
               <button
                 type="button"
                 onClick={() => {
-                  setHolidayForm({
-                    date: selectedTeacherDate,
-                    title: '',
-                    reason: '',
-                    type: 'declared',
-                  });
-                  setShowHolidayModal(true);
+                  setHolidayDate(selectedTeacherDate);
+                  setHolidayTitle('');
+                  setHolidayReason('');
+                  setIsDeclareHolidayOpen(true);
                 }}
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer ${
                   teacherHolidayInfo

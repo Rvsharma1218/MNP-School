@@ -139,6 +139,8 @@ export default function CollectFeeModal({ student, isOpen, onClose }) {
       dueDay: Number(currentStudent.feeStructure?.dueDay) || 10
     };
 
+    const finalRecNo = (receiptNumber || '').trim() || (getNextReceiptNumber ? getNextReceiptNumber(payments, payDate.getFullYear()) : `REC-${payDate.getFullYear()}-001`);
+
     const newPayment = await addPayment({
       studentId: currentStudent.id,
       studentName: currentStudent.name,

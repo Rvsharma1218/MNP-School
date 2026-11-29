@@ -136,16 +136,28 @@ export default function StudentProfileModal({ student, onClose }) {
     { subjectName: 'English', marks: '', totalMarks: 100 }
   ]);
 
-  if (!student) return null;
-
   const applicableExams = useMemo(() => {
-    if (!exams || !Array.isArray(exams)) return [];
+    if (!student || !exams || !Array.isArray(exams)) return [];
     const sClass = (student?.studentType === 'school' ? student?.className : student?.course || '').toString().trim().toLowerCase();
     return exams.filter(ex => {
       if (!ex.classes || ex.classes.length === 0 || ex.classes.includes('All Classes')) return true;
       return ex.classes.some(c => c.toString().trim().toLowerCase() === sClass);
     });
   }, [exams, student]);
+
+  const studentResults = useMemo(() => {
+    if (!student) return [];
+    const list = results.filter(r => r.studentId === student.id || (student.studentId && r.studentId === student.studentId));
+    const seen = new Set();
+    return list.filter(r => {
+      const ex = (r.examName || '').trim().toLowerCase();
+      if (!ex || seen.has(ex)) return false;
+      seen.add(ex);
+      return true;
+    });
+  }, [results, student]);
+
+  if (!student) return null;
 
   const handleSelectExamName = (chosenName) => {
     setResultExamName(chosenName);
@@ -273,16 +285,6 @@ export default function StudentProfileModal({ student, onClose }) {
     (student.studentId && p.studentId === student.studentId) ||
     (student.admissionNumber && (p.admissionNumber === student.admissionNumber || p.admissionNo === student.admissionNumber))
   );
-  const studentResults = useMemo(() => {
-    const list = results.filter(r => r.studentId === student.id || (student.studentId && r.studentId === student.studentId));
-    const seen = new Set();
-    return list.filter(r => {
-      const ex = (r.examName || '').trim().toLowerCase();
-      if (!ex || seen.has(ex)) return false;
-      seen.add(ex);
-      return true;
-    });
-  }, [results, student]);
 
   // Real-time calculated financial metrics
   const totalExpectedFees = Number(student.totalFees) > 0 ? Number(student.totalFees) : 0;

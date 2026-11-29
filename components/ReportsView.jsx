@@ -53,6 +53,7 @@ export default function ReportsView() {
   // Import flow states
   const importFileRef = useRef(null);
   const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState({ current: 0, total: 0 });
   const [previewRows, setPreviewRows] = useState(null); // Preview parsed rows before saving
   // Attendance Date Range Filter State
   const [attFromDate, setAttFromDate] = useState(() => {

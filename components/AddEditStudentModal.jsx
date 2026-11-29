@@ -137,8 +137,6 @@ export default function AddEditStudentModal({ student, isOpen, onClose }) {
     }
   }, [student, settings, students, isOpen, teacherAssignedClass]);
 
-  if (!isOpen) return null;
-
   const duplicateMatches = useMemo(() => {
     const n = (formData.name || '').trim().toLowerCase();
     const fn = (formData.fatherName || '').trim().toLowerCase();
@@ -150,6 +148,8 @@ export default function AddEditStudentModal({ student, isOpen, onClose }) {
       return sName === n && sFather === fn;
     });
   }, [formData.name, formData.fatherName, students, isEdit, student]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useSchoolStore } from '../lib/store';
 import {
   GraduationCap,

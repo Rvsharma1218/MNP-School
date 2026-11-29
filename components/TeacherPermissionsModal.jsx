@@ -7,7 +7,7 @@ import {
   Shield, X, Check, Users, UserPlus, Building2,
   CalendarCheck, Award, FileText, Contact, Calendar,
   Megaphone, CreditCard, FileSpreadsheet, Bus, Sparkles,
-  Edit3, Trash2, Activity, MessageSquare, Printer, Coins, UserCheck
+  Edit3, Trash2, Activity, MessageSquare, Printer, Coins, UserCheck, GraduationCap
 } from 'lucide-react';
 
 export default function TeacherPermissionsModal({ isOpen, onClose }) {

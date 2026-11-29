@@ -6,7 +6,7 @@ import {
   Settings, Building2, Save, Download, Upload, RefreshCw,
   Plus, Trash2, CheckCircle, School, ArrowRight,
   Info, Sparkles, Check, UploadCloud, Image as ImageIcon, Camera, X, FileSignature, Crop,
-  Shield, Languages, HelpCircle, Mail,
+  Shield, ShieldCheck, Languages, HelpCircle, Mail,
   ExternalLink, GraduationCap, Lock, CheckCircle2, AlertCircle, ChevronRight, Stamp, Link2,
   MapPin, Navigation, User, KeyRound, Phone, MessageSquare, ChevronDown, Send
 } from 'lucide-react';
@@ -24,7 +24,11 @@ export default function SettingsView() {
     teacherPermissions,
     setIsHelpFeedbackOpen,
     settingsActiveSection,
-    setSettingsActiveSection
+    setSettingsActiveSection,
+    currentUser,
+    teachers,
+    isPrincipal,
+    updateTeacher
   } = useSchoolStore();
 
   const activeTeacher = React.useMemo(() => {
@@ -557,7 +561,7 @@ export default function SettingsView() {
         <div className="flex items-center gap-2.5 self-end sm:self-auto">
           <button
             type="button"
-            onClick={isPrincipal ? handleSubmit : (activeSection === 'teacher_signature' ? handleSaveTeacherSignature : handleTeacherSave)}
+            onClick={isPrincipal ? handleSubmit : (activeSection === 'teacher_signature' ? handleSaveTeacherSignature : handleSaveTeacherProfile)}
             className={`px-5 py-2.5 rounded-2xl font-bold text-xs shadow-md flex items-center gap-2 cursor-pointer transition-all active:scale-95 ${
               isSaved
                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20'

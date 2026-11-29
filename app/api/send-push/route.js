@@ -137,6 +137,8 @@ export async function POST(request) {
       }
     }
 
+    const effectiveTopic = topic || 'school_all_notices';
+
     return NextResponse.json({
       success: true,
       deliveredDevices: results.filter(r => r.success).length,
