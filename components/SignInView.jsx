@@ -584,12 +584,16 @@ export default function SignInView() {
       {/* ───────────────────────────────────────────────────────────── */}
       {/* 2. MAIN HEADER & INSTITUTIONAL NAVIGATION                    */}
       {/* ───────────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 w-full bg-[#08182b]/85 backdrop-blur-xl border-b border-white/10 shadow-lg transition-all">
-        <div className="w-full px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
+      <header className="sticky top-0 z-40 w-full bg-[#08182b]/90 backdrop-blur-xl border-b border-white/10 shadow-lg transition-all">
+        <div className="w-full px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
 
-          {/* Brand Seal, School Title & Subtitle */}
-          <a href="#about" className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1 group">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105 drop-shadow-md">
+          {/* Brand Seal, School Title & Subtitle (Click -> Home) */}
+          <button
+            type="button"
+            onClick={() => closeMobileMenuAndNavigate('/')}
+            className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 text-left group cursor-pointer"
+          >
+            <div className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105 drop-shadow-md">
               <img
                 src={logoSrc}
                 alt={isHi ? "मिशन नवोदय पब्लिक स्कूल मोरा आधिकारिक मुहर" : "Mission Navodaya Public School Mora Official Seal"}
@@ -601,17 +605,17 @@ export default function SignInView() {
               />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs sm:text-base lg:text-lg font-black tracking-tight text-white leading-tight truncate uppercase">
+              <div className="text-xs sm:text-sm lg:text-base font-black tracking-tight text-white leading-tight truncate uppercase">
                 <span className="sm:hidden">{isHi ? 'मिशन नवोदय स्कूल' : 'MNP School Mora-Mairi'}</span>
                 <span className="hidden sm:inline">{isHi ? 'मिशन नवोदय पब्लिक स्कूल' : schoolName}</span>
               </div>
               <div className="text-[10px] sm:text-[11px] font-bold text-[#F4B323] tracking-wide truncate flex items-center gap-1.5 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#F4B323] animate-pulse flex-shrink-0" />
-                <span className="sm:hidden">{isHi ? `मोरा-मैरी, सीवान · सत्र ${currentSession}` : `Mora-Mairi, Siwan · ${currentSession}`}</span>
+                <span className="sm:hidden">{isHi ? `मोरा-मैरी, सीवान · ${currentSession}` : `Mora-Mairi, Siwan · ${currentSession}`}</span>
                 <span className="hidden sm:inline">{isHi ? `मोरा-मैरी, सीवान (बिहार) · सत्र ${currentSession}` : `Mora-Mairi, Siwan (Bihar) · Session ${currentSession}`}</span>
               </div>
             </div>
-          </a>
+          </button>
 
           {/* Desktop Navigation Links — Visible on all Laptops & Desktops (lg and above) */}
           <nav className="hidden lg:flex items-center gap-1.5 xl:gap-2.5 text-xs font-bold">
@@ -926,32 +930,27 @@ export default function SignInView() {
 
         </div>
 
-        {/* Mobile Dropdown Navigation Menu */}
+        {/* Mobile Dropdown Navigation Menu (Compact Popover matching PC Nav) */}
         {isMobileMenuOpen && (
           <>
             {/* Backdrop for click outside */}
             <div
-              className="md:hidden fixed inset-0 top-16 sm:top-20 bg-black/60 backdrop-blur-xs z-40 transition-opacity"
+              className="md:hidden fixed inset-0 top-14 sm:top-16 bg-black/50 backdrop-blur-xs z-40 transition-opacity"
               onClick={() => setIsMobileMenuOpen(false)}
               aria-hidden="true"
             />
 
-            <div className="md:hidden absolute top-full left-0 right-0 w-full max-h-[calc(100vh-4.5rem)] overflow-y-auto bg-[#08182E] border-t border-[#1E3A60] border-b-2 border-[#F4B323]/50 shadow-2xl z-50 px-3.5 py-4 animate-in slide-in-from-top-2 duration-200 text-white space-y-4">
-              {/* Header Info Strip (Visible only when admission is open) */}
-              {isAdmissionOpen && (
-                <div className="p-2.5 rounded-xl bg-[#0f2442] border border-[#1E3A60] flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2 font-bold text-[#F4B323]">
-                    <Sparkles className="w-4 h-4 flex-shrink-0 text-[#F4B323]" />
-                    <span>{isHi ? `सत्र ${currentSession} प्रवेश प्रारंभ` : `Admissions Open ${currentSession}`}</span>
-                  </div>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F4B323]/20 text-[#F4B323] font-bold border border-[#F4B323]/30">
-                    {isHi ? 'नर्सरी – 8वीं' : 'Nursery to 8th'}
-                  </span>
-                </div>
-              )}
-
-              {/* Primary Call to Actions: Online Admission & Portal Login */}
-              <div className={`grid ${isAdmissionOpen ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'} gap-2`}>
+            <div className="md:hidden absolute top-full right-3 mt-1.5 w-64 max-h-[75vh] overflow-y-auto bg-[#08182E]/98 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl z-50 p-2 animate-in fade-in slide-in-from-top-2 duration-150 text-white space-y-1.5">
+              {/* Compact Action Row */}
+              <div className={`grid ${isAdmissionOpen ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 pb-1.5 border-b border-white/10`}>
+                <button
+                  type="button"
+                  onClick={() => openPortalLogin('parent')}
+                  className="py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 border border-white/15 cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#F4B323]" />
+                  <span>{isHi ? 'पोर्टल लॉगिन' : 'Portal Login'}</span>
+                </button>
                 {isAdmissionOpen && (
                   <button
                     type="button"
@@ -960,249 +959,120 @@ export default function SignInView() {
                       if (setSignUpFormTab) setSignUpFormTab('student');
                       navigate('/signup?tab=admission');
                     }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-[#F4B323] hover:bg-[#e0a21a] text-[#091A32] font-black text-xs flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all active:scale-[0.98]"
+                    className="py-1.5 px-2.5 rounded-lg bg-[#F4B323] hover:bg-[#e0a21a] text-[#091A32] font-black text-[11px] flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <Sparkles className="w-4 h-4 text-[#091A32]" />
-                    <span>{isHi ? `ऑनलाइन प्रवेश प्रपत्र ${currentSession}` : `Online Admission Form ${currentSession}`}</span>
+                    <Sparkles className="w-3 h-3 text-[#091A32]" />
+                    <span>{isHi ? 'ऑनलाइन प्रवेश' : 'Admission'}</span>
                   </button>
                 )}
+              </div>
+
+              {/* Compact Navigation Links (1-to-1 with PC Navbar) */}
+              <div className="space-y-0.5 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => closeMobileMenuAndNavigate('/')}
+                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                    activeRoute === '/' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
+                  }`}
+                >
+                  <Compass className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isHi ? 'होम' : 'Home'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeMobileMenuAndNavigate('/about')}
+                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                    activeRoute === '/about' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
+                  }`}
+                >
+                  <School className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isHi ? 'परिचय' : 'About'}</span>
+                </button>
+                {isAdmissionOpen && (
+                  <button
+                    type="button"
+                    onClick={() => closeMobileMenuAndNavigate('/admissions')}
+                    className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                      activeRoute === '/admissions' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-amber-300 hover:bg-white/10'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isHi ? `दाखिला (${currentSession})` : 'Admissions'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => closeMobileMenuAndNavigate('/academics')}
+                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                    activeRoute === '/academics' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isHi ? 'शिक्षा व सुविधाएं' : 'Academics'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeMobileMenuAndNavigate('/gallery')}
+                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                    activeRoute === '/gallery' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
+                  }`}
+                >
+                  <Eye className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isHi ? 'गैलरी' : 'Gallery'}</span>
+                </button>
+
+                <div className="px-2.5 pt-2 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400 border-t border-white/10 mt-1 flex items-center gap-1.5">
+                  <Download className="w-3 h-3 text-[#F4B323]" />
+                  <span>{isHi ? 'डाउनलोड' : 'Downloads'}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => closeMobileMenuAndNavigate('/download')}
+                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
+                    activeRoute === '/download' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-200 hover:bg-white/10 hover:text-[#F4B323]'
+                  }`}
+                >
+                  <Smartphone className="w-3.5 h-3.5 text-[#F4B323] shrink-0" />
+                  <span>{isHi ? 'मोबाइल ऐप (APK)' : 'Mobile App (APK)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeMobileMenuAndNavigate('/admit-card')}
+                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
+                    activeRoute === '/admit-card' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-200 hover:bg-white/10 hover:text-[#F4B323]'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                  <span>{isHi ? 'एडमिट कार्ड (PDF)' : 'Admit Card (PDF)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeMobileMenuAndNavigate('/check-result')}
+                  className={`w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
+                    activeRoute === '/check-result' || activeRoute === '/results'
+                      ? 'bg-[#F4B323] text-[#0c2340] font-black'
+                      : 'text-emerald-300 hover:bg-white/10 font-black'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Award className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isHi ? 'परीक्षा परिणाम (PDF)' : 'Exam Results (PDF)'}</span>
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[9px] font-black">NEW</span>
+                </button>
 
                 <button
                   type="button"
-                  onClick={() => openPortalLogin('parent')}
-                  className="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-2 border border-white/20 cursor-pointer transition-all active:scale-[0.98]"
+                  onClick={() => closeMobileMenuAndNavigate('/contact')}
+                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer border-t border-white/10 mt-1 pt-2 ${
+                    activeRoute === '/contact' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
+                  }`}
                 >
-                  <ShieldCheck className="w-4 h-4 text-[#F4B323]" />
-                  <span>{isHi ? 'स्कूल डिजिटल पोर्टल लॉगिन' : 'School Digital Portal Login'}</span>
+                  <Phone className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isHi ? 'संपर्क' : 'Contact'}</span>
                 </button>
               </div>
-
-              {/* Section 1: Navigation Menu List (Matches PC Navigation) */}
-              <div className="space-y-1">
-                <div className="px-2 text-[11px] font-black tracking-wider uppercase text-slate-400 flex items-center justify-between">
-                  <span>{isHi ? 'मुख्य मेन्यू सूची' : 'Navigation Menu'}</span>
-                  <span className="text-[10px] text-slate-500">{isHi ? `${isAdmissionOpen ? '9' : '8'} विकल्प` : `${isAdmissionOpen ? '9' : '8'} Items`}</span>
-                </div>
-
-                <div className="divide-y divide-white/5 rounded-2xl bg-[#0c1f38] border border-white/10 overflow-hidden shadow-sm">
-                  <button
-                    type="button"
-                    onClick={() => closeMobileMenuAndNavigate('/')}
-                    className={`w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group ${activeRoute === '/' ? 'bg-white/10' : ''}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-[#F4B323] flex-shrink-0">
-                        <Compass className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-[#F4B323] transition-colors">{isHi ? 'होम' : 'Home'}</div>
-                        <div className="text-[10px] text-slate-400">{isHi ? 'मुख्य पृष्ठ' : 'Main School Homepage'}</div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => closeMobileMenuAndNavigate('/about')}
-                    className={`w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group ${activeRoute === '/about' ? 'bg-white/10' : ''}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-[#F4B323] flex-shrink-0">
-                        <School className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-[#F4B323] transition-colors">{isHi ? 'परिचय' : 'About'}</div>
-                        <div className="text-[10px] text-slate-400">{isHi ? 'विद्यालय परिचय एवं नेतृत्व' : 'Vision, Mission & Leadership'}</div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
-                  </button>
-
-                  {isAdmissionOpen && (
-                    <button
-                      type="button"
-                      onClick={() => closeMobileMenuAndNavigate('/admissions')}
-                      className={`w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group bg-amber-500/5 ${activeRoute === '/admissions' ? 'bg-amber-500/15' : ''}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 rounded-lg bg-[#F4B323]/20 flex items-center justify-center text-[#F4B323] flex-shrink-0">
-                          <Sparkles className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="text-xs font-black text-[#F4B323]">{isHi ? `दाखिला (${currentSession})` : 'Admissions'}</div>
-                          <div className="text-[10px] text-slate-300">{isHi ? 'नर्सरी से 8वीं तक ऑनलाइन आवेदन' : 'Nursery to 8th Apply Online'}</div>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => closeMobileMenuAndNavigate('/academics')}
-                    className={`w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group ${activeRoute === '/academics' ? 'bg-white/10' : ''}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-[#F4B323] flex-shrink-0">
-                        <BookOpen className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-[#F4B323] transition-colors">{isHi ? 'शिक्षा व सुविधाएं' : 'Academics'}</div>
-                        <div className="text-[10px] text-slate-400">{isHi ? 'शिक्षण, स्मार्ट क्लास एवं परिसर सुविधाएं' : 'Curriculum, Labs & Campus Pillars'}</div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => closeMobileMenuAndNavigate('/gallery')}
-                    className={`w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group ${activeRoute === '/gallery' ? 'bg-white/10' : ''}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-[#F4B323] flex-shrink-0">
-                        <Eye className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-[#F4B323] transition-colors">{isHi ? 'गैलरी' : 'Gallery'}</div>
-                        <div className="text-[10px] text-slate-400">{isHi ? 'समारोह एवं विद्यालय गतिविधियां' : 'Campus Events & Photos'}</div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
-                  </button>
-
-                  <div className="px-3.5 py-2 bg-white/[0.04] text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <Download className="w-3 h-3 text-[#F4B323]" />
-                    <span>{isHi ? 'डाउनलोड' : 'Downloads'}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => closeMobileMenuAndNavigate('/download')}
-                    className={`w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group ${activeRoute === '/download' ? 'bg-white/10' : ''}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-[#F4B323] flex-shrink-0">
-                        <Smartphone className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-[#F4B323] transition-colors">{isHi ? 'मोबाइल ऐप डाउनलोड (APK)' : 'Mobile App (Android APK)'}</div>
-                        <div className="text-[10px] text-slate-400">{isHi ? 'आधिकारिक एंड्रॉइड ऐप' : 'Official Android App'}</div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => closeMobileMenuAndNavigate('/admit-card')}
-                    className={`w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group ${activeRoute === '/admit-card' ? 'bg-white/10' : ''}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-sky-500/20 flex items-center justify-center text-sky-400 flex-shrink-0">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-[#F4B323] transition-colors">{isHi ? 'एडमिट कार्ड (PDF)' : 'Admit Card (PDF)'}</div>
-                        <div className="text-[10px] text-slate-400">{isHi ? 'रोल नंबर व फोन से डाउनलोड' : 'Download by Roll & Phone'}</div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => closeMobileMenuAndNavigate('/check-result')}
-                    className="w-full text-left px-3.5 py-2.5 bg-emerald-500/15 hover:bg-emerald-500/25 border-b border-white/10 transition-colors cursor-pointer flex items-center justify-between group"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center text-white flex-shrink-0">
-                        <Award className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-black text-emerald-300">{isHi ? 'परीक्षा परिणाम (PDF)' : 'Exam Results (PDF)'}</div>
-                        <div className="text-[10px] text-slate-300">{isHi ? 'अंकपत्र देखें व डाउनलोड करें' : 'View & Download Marksheet'}</div>
-                      </div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black">NEW</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => closeMobileMenuAndNavigate('/contact')}
-                    className={`w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group ${activeRoute === '/contact' ? 'bg-white/10' : ''}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-[#F4B323] flex-shrink-0">
-                        <Phone className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-[#F4B323] transition-colors">{isHi ? 'संपर्क' : 'Contact'}</div>
-                        <div className="text-[10px] text-slate-400">{isHi ? 'पता, हेल्पलाइन एवं समय' : 'Location, Timings & Helpline'}</div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Section 2: Dedicated Portal Logins List */}
-              <div className="space-y-1.5">
-                <div className="px-2 text-[11px] font-black tracking-wider uppercase text-slate-400 flex items-center justify-between">
-                  <span>{isHi ? 'पोर्टल लॉगिन' : 'Direct Portals'}</span>
-                  <span className="text-[10px] text-[#F4B323]">{isHi ? 'विद्यार्थी, शिक्षक व स्टाफ' : 'Student & Staff'}</span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openPortalLogin('parent')}
-                    className="py-2.5 px-2 rounded-xl bg-[#0c1f38] hover:bg-[#122c4d] border border-white/15 text-white text-center flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors active:scale-95"
-                  >
-                    <div className="w-6 h-6 rounded-md bg-[#F4B323]/20 flex items-center justify-center text-[#F4B323]">
-                      <Users className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-[11px] font-bold">{isHi ? 'अभिभावक' : 'Parents'}</span>
-                    <span className="text-[9px] text-slate-400 leading-tight">{isHi ? 'रिजल्ट / फीस' : 'Results'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => openPortalLogin('teacher')}
-                    className="py-2.5 px-2 rounded-xl bg-[#0c1f38] hover:bg-[#122c4d] border border-white/15 text-white text-center flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors active:scale-95"
-                  >
-                    <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center text-[#F4B323]">
-                      <GraduationCap className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-[11px] font-bold">{isHi ? 'शिक्षक' : 'Teacher'}</span>
-                    <span className="text-[9px] text-slate-400 leading-tight">{isHi ? 'हाजिरी व मार्क्स' : 'Marks'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => openPortalLogin('principal')}
-                    className="py-2.5 px-2 rounded-xl bg-[#0c1f38] hover:bg-[#122c4d] border border-white/15 text-white text-center flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors active:scale-95"
-                  >
-                    <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center text-[#F4B323]">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-[11px] font-bold">{isHi ? 'प्रधानाचार्य' : 'Principal'}</span>
-                    <span className="text-[9px] text-slate-400 leading-tight">{isHi ? 'प्रशासन' : 'Admin'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Section 3: Contact & Help Strip */}
-              <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
-                <a
-                  href={`tel:${primaryPhone}`}
-                  className="flex items-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-white font-bold transition-colors"
-                >
-                  <Phone className="w-3.5 h-3.5 text-[#F4B323]" />
-                  <span>+91 {primaryPhone}</span>
-                </a>
-                <span className="text-[11px] text-slate-400 truncate">
-                  {isHi ? 'मोरा-मैरी, सीवान' : 'Mora-Mairi, Siwan'}
-                </span>
-              </div>
-
             </div>
           </>
         )}
@@ -3035,17 +2905,21 @@ export default function SignInView() {
 
             {/* Column 1: School Identity */}
             <div className="col-span-2 lg:col-span-1 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 drop-shadow-sm">
+              <button
+                type="button"
+                onClick={() => closeMobileMenuAndNavigate('/')}
+                className="flex items-center gap-3 text-left group cursor-pointer"
+              >
+                <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 drop-shadow-sm transition-transform group-hover:scale-105">
                   <img src={logoSrc} alt={schoolName} className="w-full h-full object-contain" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white tracking-tight uppercase">
+                  <h3 className="text-sm font-black text-white group-hover:text-[#F4B323] transition-colors tracking-tight uppercase">
                     {isHi ? 'मिशन नवोदय पब्लिक स्कूल' : schoolName}
                   </h3>
                   <p className="text-[11px] text-[#F4B323] font-medium">{schoolSubtitle}</p>
                 </div>
-              </div>
+              </button>
               <p className="text-xs text-slate-300 leading-relaxed">
                 {isHi
                   ? 'उज्ज्वल भविष्य के लिए ज्ञान, संस्कार, अनुशासन और जीवन कौशल से विद्यार्थियों के सर्वांगीण विकास हेतु समर्पित।'
