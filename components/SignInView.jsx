@@ -19,7 +19,7 @@ import { resolveCmsWithAutoTranslate, getQuickTranslation } from '../lib/autoTra
 import {
   GraduationCap, Mail, Lock, Eye, EyeOff, ShieldCheck,
   School, ArrowRight, AlertCircle, CheckCircle2,
-  User, ChevronDown, ChevronRight, Phone, Hash, ArrowLeft, BookOpen,
+  User, ChevronDown, ChevronLeft, ChevronRight, Phone, Hash, ArrowLeft, BookOpen,
   Users, CalendarCheck, CreditCard, Shield, FileText, CheckCircle,
   Award, Heart, Compass, Sparkles, Building, Quote, Check,
   Activity, Monitor, Trophy, HelpCircle, MapPin, Clock, MessageSquare,
@@ -90,6 +90,7 @@ export default function SignInView() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isNavDropdownOpen, setIsNavDropdownOpen] = useState(false);
   const [isDownloadDropdownOpen, setIsDownloadDropdownOpen] = useState(false);
+  const [isMenuDownloadsOpen, setIsMenuDownloadsOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('parent'); // 'parent' | 'teacher' | 'principal'
@@ -228,6 +229,7 @@ export default function SignInView() {
     setIsMobileMenuOpen(false);
     setIsNavDropdownOpen(false);
     setIsDownloadDropdownOpen(false);
+    setIsMenuDownloadsOpen(false);
     if (isLoginModalOpen) {
       setIsLoginModalOpen(false);
     }
@@ -758,7 +760,10 @@ export default function SignInView() {
           <div className="hidden md:flex lg:hidden relative">
             <button
               type="button"
-              onClick={() => setIsNavDropdownOpen(prev => !prev)}
+              onClick={() => {
+                setIsMenuDownloadsOpen(false);
+                setIsNavDropdownOpen(prev => !prev);
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-bold text-slate-100 transition-all cursor-pointer shadow-2xs"
             >
               <Compass className="w-3.5 h-3.5 text-[#F4B323]" />
@@ -767,13 +772,13 @@ export default function SignInView() {
             </button>
 
             {isNavDropdownOpen && (
-              <div className="absolute left-0 top-full mt-2 w-60 rounded-2xl bg-[#091A32]/98 backdrop-blur-xl border border-white/20 shadow-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="absolute left-0 top-full mt-2 w-48 rounded-2xl bg-[#091A32]/98 backdrop-blur-xl border border-white/20 shadow-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150 overflow-visible">
                 <button
                   type="button"
                   onClick={() => closeMobileMenuAndNavigate('/')}
                   className="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-200 hover:text-[#F4B323] hover:bg-white/10 transition-colors cursor-pointer"
                 >
-                  <School className="w-3.5 h-3.5 text-[#F4B323]" />
+                  <Compass className="w-3.5 h-3.5 text-[#F4B323]" />
                   <span>{isHi ? 'होम' : 'Home'}</span>
                 </button>
                 <button
@@ -810,36 +815,58 @@ export default function SignInView() {
                   <Eye className="w-3.5 h-3.5 text-[#F4B323]" />
                   <span>{isHi ? 'गैलरी' : 'Gallery'}</span>
                 </button>
-                <div className="px-4 pt-2 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400 border-t border-white/10 mt-1">
-                  {isHi ? 'डाउनलोड' : 'Downloads'}
+
+                {/* Downloads Row -> Side Flyout (Right Side on Medium Menu) */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setIsMenuDownloadsOpen(prev => !prev)}
+                    className={`w-full text-left flex items-center justify-between gap-2 px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                      isMenuDownloadsOpen || activeRoute === '/download' || activeRoute === '/admit-card' || activeRoute === '/check-result' || activeRoute === '/results'
+                        ? 'text-[#F4B323] bg-white/10'
+                        : 'text-slate-200 hover:text-[#F4B323] hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Download className="w-3.5 h-3.5 text-[#F4B323]" />
+                      <span>{isHi ? 'डाउनलोड' : 'Downloads'}</span>
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                  </button>
+
+                  {isMenuDownloadsOpen && (
+                    <div className="absolute left-full top-0 ml-1.5 w-56 rounded-2xl bg-[#091A32]/98 backdrop-blur-xl border border-white/20 shadow-2xl py-2 z-50 divide-y divide-white/10 animate-in fade-in slide-in-from-left-2 duration-150">
+                      <button
+                        type="button"
+                        onClick={() => closeMobileMenuAndNavigate('/download')}
+                        className="w-full text-left flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-slate-100 hover:text-[#F4B323] hover:bg-white/10 transition-colors cursor-pointer"
+                      >
+                        <Smartphone className="w-3.5 h-3.5 text-[#F4B323] shrink-0" />
+                        <span>{isHi ? 'मोबाइल ऐप (APK)' : 'Mobile App (APK)'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => closeMobileMenuAndNavigate('/admit-card')}
+                        className="w-full text-left flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-slate-100 hover:text-[#F4B323] hover:bg-white/10 transition-colors cursor-pointer"
+                      >
+                        <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        <span>{isHi ? 'एडमिट कार्ड (PDF)' : 'Admit Card (PDF)'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => closeMobileMenuAndNavigate('/check-result')}
+                        className="w-full text-left flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-black text-emerald-300 hover:bg-white/10 transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Award className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isHi ? 'परीक्षा परिणाम (PDF)' : 'Exam Results (PDF)'}</span>
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[9px]">NEW</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => closeMobileMenuAndNavigate('/download')}
-                  className="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-200 hover:text-[#F4B323] hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                  <Smartphone className="w-3.5 h-3.5 text-[#F4B323]" />
-                  <span>{isHi ? 'मोबाइल ऐप डाउनलोड (APK)' : 'Mobile App (Android APK)'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => closeMobileMenuAndNavigate('/admit-card')}
-                  className="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-200 hover:text-[#F4B323] hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                  <FileText className="w-3.5 h-3.5 text-sky-400" />
-                  <span>{isHi ? 'एडमिट कार्ड (PDF)' : 'Admit Card (PDF)'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => closeMobileMenuAndNavigate('/check-result')}
-                  className="w-full text-left flex items-center justify-between gap-2 px-4 py-2 text-xs font-black text-emerald-300 hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <Award className="w-3.5 h-3.5" />
-                    <span>{isHi ? 'परीक्षा परिणाम (PDF)' : 'Exam Results (PDF)'}</span>
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[9px]">NEW</span>
-                </button>
+
                 <button
                   type="button"
                   onClick={() => closeMobileMenuAndNavigate('/contact')}
@@ -920,7 +947,10 @@ export default function SignInView() {
 
             <button
               type="button"
-              onClick={() => setIsMobileMenuOpen(prev => !prev)}
+              onClick={() => {
+                setIsMenuDownloadsOpen(false);
+                setIsMobileMenuOpen(prev => !prev);
+              }}
               aria-label="Toggle Mobile Navigation Menu"
               className="p-1.5 sm:p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors cursor-pointer flex items-center justify-center flex-shrink-0"
             >
@@ -930,49 +960,53 @@ export default function SignInView() {
 
         </div>
 
-        {/* Mobile Dropdown Navigation Menu (Compact Popover matching PC Nav) */}
+        {/* Mobile Dropdown Navigation Menu (Compact Popover + Left-Side Downloads Flyout) */}
         {isMobileMenuOpen && (
           <>
             {/* Backdrop for click outside */}
             <div
               className="md:hidden fixed inset-0 top-14 sm:top-16 bg-black/50 backdrop-blur-xs z-40 transition-opacity"
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={() => {
+                setIsMenuDownloadsOpen(false);
+                setIsMobileMenuOpen(false);
+              }}
               aria-hidden="true"
             />
 
-            <div className="md:hidden absolute top-full right-3 mt-1.5 w-64 max-h-[75vh] overflow-y-auto bg-[#08182E]/98 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl z-50 p-2 animate-in fade-in slide-in-from-top-2 duration-150 text-white space-y-1.5">
+            <div className="md:hidden absolute top-full right-3 mt-1.5 w-44 bg-[#08182E]/98 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl z-50 p-2 animate-in fade-in slide-in-from-top-2 duration-150 text-white space-y-1.5 overflow-visible">
               {/* Compact Action Row */}
-              <div className={`grid ${isAdmissionOpen ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 pb-1.5 border-b border-white/10`}>
+              <div className={`grid ${isAdmissionOpen ? 'grid-cols-2' : 'grid-cols-1'} gap-1 pb-1.5 border-b border-white/10`}>
                 <button
                   type="button"
                   onClick={() => openPortalLogin('parent')}
-                  className="py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 border border-white/15 cursor-pointer"
+                  className="py-1.5 px-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold text-[10.5px] flex items-center justify-center gap-1 border border-white/15 cursor-pointer"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#F4B323]" />
-                  <span>{isHi ? 'पोर्टल लॉगिन' : 'Portal Login'}</span>
+                  <ShieldCheck className="w-3 h-3 text-[#F4B323] shrink-0" />
+                  <span>{isHi ? 'लॉगिन' : 'Login'}</span>
                 </button>
                 {isAdmissionOpen && (
                   <button
                     type="button"
                     onClick={() => {
+                      setIsMenuDownloadsOpen(false);
                       setIsMobileMenuOpen(false);
                       if (setSignUpFormTab) setSignUpFormTab('student');
                       navigate('/signup?tab=admission');
                     }}
-                    className="py-1.5 px-2.5 rounded-lg bg-[#F4B323] hover:bg-[#e0a21a] text-[#091A32] font-black text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+                    className="py-1.5 px-1.5 rounded-lg bg-[#F4B323] hover:bg-[#e0a21a] text-[#091A32] font-black text-[10.5px] flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <Sparkles className="w-3 h-3 text-[#091A32]" />
-                    <span>{isHi ? 'ऑनलाइन प्रवेश' : 'Admission'}</span>
+                    <Sparkles className="w-3 h-3 text-[#091A32] shrink-0" />
+                    <span>{isHi ? 'प्रवेश' : 'Apply'}</span>
                   </button>
                 )}
               </div>
 
-              {/* Compact Navigation Links (1-to-1 with PC Navbar) */}
+              {/* Compact Navigation Links */}
               <div className="space-y-0.5 text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => closeMobileMenuAndNavigate('/')}
-                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                  className={`w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
                     activeRoute === '/' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
                   }`}
                 >
@@ -982,7 +1016,7 @@ export default function SignInView() {
                 <button
                   type="button"
                   onClick={() => closeMobileMenuAndNavigate('/about')}
-                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                  className={`w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
                     activeRoute === '/about' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
                   }`}
                 >
@@ -993,18 +1027,18 @@ export default function SignInView() {
                   <button
                     type="button"
                     onClick={() => closeMobileMenuAndNavigate('/admissions')}
-                    className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                    className={`w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
                       activeRoute === '/admissions' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-amber-300 hover:bg-white/10'
                     }`}
                   >
                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isHi ? `दाखिला (${currentSession})` : 'Admissions'}</span>
+                    <span>{isHi ? 'दाखिला' : 'Admissions'}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => closeMobileMenuAndNavigate('/academics')}
-                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                  className={`w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
                     activeRoute === '/academics' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
                   }`}
                 >
@@ -1014,7 +1048,7 @@ export default function SignInView() {
                 <button
                   type="button"
                   onClick={() => closeMobileMenuAndNavigate('/gallery')}
-                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
+                  className={`w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
                     activeRoute === '/gallery' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
                   }`}
                 >
@@ -1022,50 +1056,69 @@ export default function SignInView() {
                   <span>{isHi ? 'गैलरी' : 'Gallery'}</span>
                 </button>
 
-                <div className="px-2.5 pt-2 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400 border-t border-white/10 mt-1 flex items-center gap-1.5">
-                  <Download className="w-3 h-3 text-[#F4B323]" />
-                  <span>{isHi ? 'डाउनलोड' : 'Downloads'}</span>
+                {/* Downloads Row -> Side Dropdown Opening to Left Inside Viewport */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setIsMenuDownloadsOpen(prev => !prev)}
+                    className={`w-full text-left flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
+                      isMenuDownloadsOpen || activeRoute === '/download' || activeRoute === '/admit-card' || activeRoute === '/check-result' || activeRoute === '/results'
+                        ? 'bg-[#F4B323] text-[#0c2340] font-black'
+                        : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                      <span>{isHi ? 'डाउनलोड' : 'Downloads'}</span>
+                    </span>
+                    <ChevronLeft className={`w-3.5 h-3.5 shrink-0 transition-transform ${isMenuDownloadsOpen ? '-translate-x-0.5' : ''}`} />
+                  </button>
+
+                  {isMenuDownloadsOpen && (
+                    <div className="absolute right-full top-0 mr-1.5 w-44 rounded-2xl bg-[#091A32]/98 backdrop-blur-xl border border-[#F4B323]/40 shadow-2xl p-1.5 z-50 divide-y divide-white/10 animate-in fade-in slide-in-from-right-2 duration-150">
+                      <button
+                        type="button"
+                        onClick={() => closeMobileMenuAndNavigate('/download')}
+                        className={`w-full text-left flex items-center gap-2 px-2.5 py-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
+                          activeRoute === '/download' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
+                        }`}
+                      >
+                        <Smartphone className="w-3.5 h-3.5 text-[#F4B323] shrink-0" />
+                        <span>{isHi ? 'मोबाइल ऐप (APK)' : 'Mobile App (APK)'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => closeMobileMenuAndNavigate('/admit-card')}
+                        className={`w-full text-left flex items-center gap-2 px-2.5 py-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
+                          activeRoute === '/admit-card' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
+                        }`}
+                      >
+                        <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        <span>{isHi ? 'एडमिट कार्ड (PDF)' : 'Admit Card (PDF)'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => closeMobileMenuAndNavigate('/check-result')}
+                        className={`w-full text-left flex items-center justify-between gap-1 px-2.5 py-2 rounded-xl text-[11px] font-black transition-colors cursor-pointer ${
+                          activeRoute === '/check-result' || activeRoute === '/results'
+                            ? 'bg-[#F4B323] text-[#0c2340]'
+                            : 'text-emerald-300 hover:bg-white/10'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Award className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isHi ? 'रिज़ल्ट (PDF)' : 'Results (PDF)'}</span>
+                        </span>
+                        <span className="px-1 py-0.5 rounded bg-emerald-500 text-white text-[8px]">NEW</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => closeMobileMenuAndNavigate('/download')}
-                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                    activeRoute === '/download' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-200 hover:bg-white/10 hover:text-[#F4B323]'
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5 text-[#F4B323] shrink-0" />
-                  <span>{isHi ? 'मोबाइल ऐप (APK)' : 'Mobile App (APK)'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => closeMobileMenuAndNavigate('/admit-card')}
-                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                    activeRoute === '/admit-card' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-200 hover:bg-white/10 hover:text-[#F4B323]'
-                  }`}
-                >
-                  <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                  <span>{isHi ? 'एडमिट कार्ड (PDF)' : 'Admit Card (PDF)'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => closeMobileMenuAndNavigate('/check-result')}
-                  className={`w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                    activeRoute === '/check-result' || activeRoute === '/results'
-                      ? 'bg-[#F4B323] text-[#0c2340] font-black'
-                      : 'text-emerald-300 hover:bg-white/10 font-black'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Award className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isHi ? 'परीक्षा परिणाम (PDF)' : 'Exam Results (PDF)'}</span>
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[9px] font-black">NEW</span>
-                </button>
 
                 <button
                   type="button"
                   onClick={() => closeMobileMenuAndNavigate('/contact')}
-                  className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-xl transition-colors cursor-pointer border-t border-white/10 mt-1 pt-2 ${
+                  className={`w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
                     activeRoute === '/contact' ? 'bg-[#F4B323] text-[#0c2340] font-black' : 'text-slate-100 hover:bg-white/10 hover:text-[#F4B323]'
                   }`}
                 >
