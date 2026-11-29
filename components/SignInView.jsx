@@ -89,6 +89,7 @@ export default function SignInView() {
   const [waCustomMsg, setWaCustomMsg] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isNavDropdownOpen, setIsNavDropdownOpen] = useState(false);
+  const [isDownloadDropdownOpen, setIsDownloadDropdownOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('parent'); // 'parent' | 'teacher' | 'principal'
@@ -225,6 +226,8 @@ export default function SignInView() {
 
   const closeMobileMenuAndNavigate = (target) => {
     setIsMobileMenuOpen(false);
+    setIsNavDropdownOpen(false);
+    setIsDownloadDropdownOpen(false);
     if (isLoginModalOpen) {
       setIsLoginModalOpen(false);
     }
@@ -665,31 +668,71 @@ export default function SignInView() {
             >
               {isHi ? 'गैलरी' : 'Gallery'}
             </button>
-            <button
-              type="button"
-              onClick={() => { setIsLoginModalOpen(false); navigate('/check-result'); }}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                activeRoute === '/check-result' || activeRoute === '/results'
-                  ? 'bg-[#F4B323] text-[#0c2340] font-black shadow-xs'
-                  : 'text-emerald-300 hover:text-[#F4B323] hover:bg-white/5 font-black'
-              }`}
+            <div
+              className="relative"
+              onMouseLeave={() => setIsDownloadDropdownOpen(false)}
             >
-              <Award className="w-3.5 h-3.5" />
-              <span>{isHi ? 'रिज़ल्ट' : 'Results'}</span>
-              <span className="px-1.5 py-0.2 rounded bg-emerald-500 text-white text-[9px] font-black">NEW</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setIsLoginModalOpen(false); navigate('/download'); }}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                activeRoute === '/download' 
-                  ? 'bg-[#F4B323] text-[#0c2340] font-black shadow-xs' 
-                  : 'text-slate-200 hover:text-[#F4B323] hover:bg-white/5'
-              }`}
-            >
-              <Smartphone className="w-3.5 h-3.5 text-[#F4B323]" />
-              <span>{isHi ? 'ऐप' : 'App'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsDownloadDropdownOpen((prev) => !prev)}
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                  activeRoute === '/download' || activeRoute === '/admit-card' || activeRoute === '/check-result' || activeRoute === '/results'
+                    ? 'bg-[#F4B323] text-[#0c2340] font-black shadow-xs'
+                    : 'text-slate-200 hover:text-[#F4B323] hover:bg-white/5'
+                }`}
+              >
+                <Download className={`w-3.5 h-3.5 ${
+                  activeRoute === '/download' || activeRoute === '/admit-card' || activeRoute === '/check-result' || activeRoute === '/results'
+                    ? 'text-[#0c2340]'
+                    : 'text-[#F4B323]'
+                }`} />
+                <span>{isHi ? 'डाउनलोड' : 'Downloads'}</span>
+                <ChevronDown className={`w-3 h-3 transition-transform ${isDownloadDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {isDownloadDropdownOpen && (
+                <div className="absolute left-0 top-full pt-2 w-64 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="rounded-2xl bg-[#091A32]/98 backdrop-blur-xl border border-white/20 shadow-2xl py-2 divide-y divide-white/10">
+                    <button
+                      type="button"
+                      onClick={() => { setIsLoginModalOpen(false); setIsDownloadDropdownOpen(false); navigate('/download'); }}
+                      className="w-full text-left flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-slate-100 hover:text-[#F4B323] hover:bg-white/10 transition-colors cursor-pointer"
+                    >
+                      <Smartphone className="w-4 h-4 text-[#F4B323] shrink-0" />
+                      <div>
+                        <div>{isHi ? 'मोबाइल ऐप डाउनलोड (APK)' : 'Mobile App (Android APK)'}</div>
+                        <div className="text-[10px] font-medium text-slate-400">{isHi ? 'आधिकारिक एंड्रॉइड ऐप' : 'Official Android App'}</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsLoginModalOpen(false); setIsDownloadDropdownOpen(false); navigate('/admit-card'); }}
+                      className="w-full text-left flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-slate-100 hover:text-[#F4B323] hover:bg-white/10 transition-colors cursor-pointer"
+                    >
+                      <FileText className="w-4 h-4 text-sky-400 shrink-0" />
+                      <div>
+                        <div>{isHi ? 'एडमिट कार्ड (PDF)' : 'Admit Card (PDF)'}</div>
+                        <div className="text-[10px] font-medium text-slate-400">{isHi ? 'रोल नंबर व फोन से डाउनलोड' : 'Download by Roll & Phone'}</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsLoginModalOpen(false); setIsDownloadDropdownOpen(false); navigate('/check-result'); }}
+                      className="w-full text-left flex items-center justify-between gap-2 px-4 py-2.5 text-xs font-black text-emerald-300 hover:bg-white/10 transition-colors cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Award className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span>
+                          <span className="block">{isHi ? 'परीक्षा परिणाम (PDF)' : 'Exam Results (PDF)'}</span>
+                          <span className="block text-[10px] font-medium text-slate-400">{isHi ? 'अंकपत्र देखें व डाउनलोड करें' : 'View & Download Marksheet'}</span>
+                        </span>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[9px] font-black">NEW</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => { setIsLoginModalOpen(false); navigate('/contact'); }}
@@ -727,6 +770,25 @@ export default function SignInView() {
                     <span>{isHi ? `प्रवेश ${currentSession}` : `Admissions ${currentSession}`}</span>
                   </a>
                 )}
+                <div className="px-4 pt-2 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400 border-t border-white/10 mt-1">
+                  {isHi ? 'डाउनलोड' : 'Downloads'}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setIsNavDropdownOpen(false); navigate('/download'); }}
+                  className="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-200 hover:text-[#F4B323] hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <Smartphone className="w-3.5 h-3.5 text-[#F4B323]" />
+                  <span>{isHi ? 'मोबाइल ऐप (APK)' : 'Mobile App (APK)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsNavDropdownOpen(false); navigate('/admit-card'); }}
+                  className="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-200 hover:text-[#F4B323] hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5 text-sky-400" />
+                  <span>{isHi ? 'एडमिट कार्ड (PDF)' : 'Admit Card (PDF)'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => { setIsNavDropdownOpen(false); navigate('/check-result'); }}
@@ -734,7 +796,7 @@ export default function SignInView() {
                 >
                   <span className="flex items-center gap-2">
                     <Award className="w-3.5 h-3.5" />
-                    <span>{isHi ? 'रिज़ल्ट 2026 देखें' : 'Results 2026 (PDF)'}</span>
+                    <span>{isHi ? 'रिज़ल्ट 2026 (PDF)' : 'Results 2026 (PDF)'}</span>
                   </span>
                   <span className="px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[9px]">OUT</span>
                 </button>
@@ -1020,14 +1082,42 @@ export default function SignInView() {
                     <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
                   </button>
 
+                  <div className="px-3.5 py-2 bg-white/[0.04] text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <Download className="w-3 h-3 text-[#F4B323]" />
+                    <span>{isHi ? 'डाउनलोड (ऐप, एडमिट कार्ड व रिज़ल्ट)' : 'Downloads (App, Admit Card & Result)'}</span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => closeMobileMenuAndNavigate('/download')}
-                  className="px-4 py-2.5 rounded-xl hover:bg-white/5 text-amber-300 font-bold transition-colors text-left flex items-center gap-2"
-                >
-                  <Smartphone className="w-4 h-4 text-[#F4B323]" />
-                  <span>{isHi ? 'मोबाइल ऐप डाउनलोड' : 'Download Mobile App'}</span>
-                </button>
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-[#F4B323] flex-shrink-0">
+                        <Smartphone className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-white group-hover:text-[#F4B323] transition-colors">{isHi ? 'मोबाइल ऐप (Android APK)' : 'Mobile App (Android APK)'}</div>
+                        <div className="text-[10px] text-slate-400">{isHi ? 'आधिकारिक विद्यालय ऐप इंस्टॉल करें' : 'Install Official School App'}</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => closeMobileMenuAndNavigate('/admit-card')}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-7 h-7 rounded-lg bg-sky-500/20 flex items-center justify-center text-sky-400 flex-shrink-0">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-white group-hover:text-[#F4B323] transition-colors">{isHi ? 'एडमिट कार्ड (PDF)' : 'Admit Card (PDF)'}</div>
+                        <div className="text-[10px] text-slate-400">{isHi ? 'रोल नंबर व मोबाइल से एडमिट कार्ड डाउनलोड' : 'Download Official Admit Card PDF'}</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#F4B323] transition-transform group-hover:translate-x-0.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => closeMobileMenuAndNavigate('/check-result')}
@@ -1163,8 +1253,17 @@ export default function SignInView() {
               primaryPhone={primaryPhone}
               officialEmail={officialEmail}
             />
+          ) : activeRoute === '/admit-card' ? (
+            <PublicResultPortal
+              mode="admit-card"
+              isHi={isHi}
+              schoolName={schoolName}
+              primaryPhone={primaryPhone}
+              schoolId="SCHOOL_007"
+            />
           ) : activeRoute === '/check-result' || activeRoute === '/results' ? (
             <PublicResultPortal
+              mode="result"
               isHi={isHi}
               schoolName={schoolName}
               primaryPhone={primaryPhone}
@@ -2466,141 +2565,6 @@ export default function SignInView() {
             </section>
 
             {/* ── SECTION 7: CONTACT & CAMPUS HELPLINE (Direct from Banner Footer Strip) ── */}
-            
-            {/* ── SECTION 6: OFFICIAL MNP SCHOOL MOBILE APP DOWNLOAD ── */}
-            <section id="download" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-28">
-              <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#0c2340] via-[#102747] to-[#091A32] border border-[#F4B323]/30 shadow-2xl p-6 sm:p-10 lg:p-12 text-white">
-                
-                {/* Background decorative glow */}
-                <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute bottom-0 left-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                  
-                  {/* Left Column: App Information & Features */}
-                  <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F4B323]/15 border border-[#F4B323]/30 text-amber-300 text-xs font-black uppercase tracking-wider">
-                      <Smartphone className="w-4 h-4 text-[#F4B323]" />
-                      <span>{isHi ? 'आधिकारिक मोबाइल ऐप (Android v1.0.4+25)' : 'Official Android App v1.0.4 (Build 25)'}</span>
-                    </div>
-
-                    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
-                      {isHi ? (
-                        <>मिशन नवोदय स्कूल ऐप <span className="text-[#F4B323]">अपने फोन में डाउनलोड करें</span></>
-                      ) : (
-                        <>Download the Official <span className="text-[#F4B323]">MNP School Mobile App</span></>
-                      )}
-                    </h2>
-
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
-                      {isHi
-                        ? 'अभिभावकों, विद्यार्थियों एवं शिक्षकों के लिए विशेष रूप से निर्मित। अब बच्चे की दैनिक उपस्थिति, परीक्षा परिणाम, फीस रसीद और स्कूल नोटिस सीधे अपने मोबाइल पर देखें।'
-                        : 'Built exclusively for parents, students, and faculty. Check real-time attendance, examination results, fee receipts, timetable, and school announcements on your phone.'}
-                    </p>
-
-                    {/* 4 Feature Badges */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                      <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
-                        <div className="text-base sm:text-lg font-black text-[#F4B323]">📊 100%</div>
-                        <div className="text-[11px] font-bold text-slate-300 mt-0.5">{isHi ? 'दैनिक उपस्थिति' : 'Attendance'}</div>
-                      </div>
-                      <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
-                        <div className="text-base sm:text-lg font-black text-emerald-400">{isHi ? '📄 लाइव' : '📄 LIVE'}</div>
-                        <div className="text-[11px] font-bold text-slate-300 mt-0.5">{isHi ? 'रिजल्ट व मार्कशीट' : 'Results'}</div>
-                      </div>
-                      <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
-                        <div className="text-base sm:text-lg font-black text-blue-400">{isHi ? '💳 डिजिटल' : '💳 DIGITAL'}</div>
-                        <div className="text-[11px] font-bold text-slate-300 mt-0.5">{isHi ? 'फीस रसीद' : 'Fee Receipts'}</div>
-                      </div>
-                      <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
-                        <div className="text-base sm:text-lg font-black text-purple-400">{isHi ? '📢 तुरंत' : '📢 INSTANT'}</div>
-                        <div className="text-[11px] font-bold text-slate-300 mt-0.5">{isHi ? 'स्कूल नोटिस' : 'Notices'}</div>
-                      </div>
-                    </div>
-
-                    {/* Download CTA Buttons */}
-                    <div className="pt-4 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
-                      {/* Primary 64-bit APK Download */}
-                      <a
-                        href="https://github.com/Rvsharma1218/MNP-School/releases/download/v1.0.4-build25/app-arm64-v8a-release.apk"
-                        download="MNP_School_v1.0.4_Build25.apk"
-                        className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-[#F4B323] hover:bg-amber-400 text-[#0c2340] font-black text-sm transition-all shadow-xl shadow-amber-500/20 flex items-center justify-center gap-3 cursor-pointer hover:scale-105 active:scale-95"
-                      >
-                        <Download className="w-5 h-5 text-[#0c2340]" />
-                        <span>{isHi ? 'Android ऐप सीधे डाउनलोड करें (v1.0.4+25)' : 'Direct Download Android App (v1.0.4+25)'}</span>
-                      </a>
-
-                      {/* Fallback 32-bit APK for older phones */}
-                      <a
-                        href="https://github.com/Rvsharma1218/MNP-School/releases/download/v1.0.4-build25/app-armeabi-v7a-release.apk"
-                        download="MNP_School_v1.0.4_v7a_Build25.apk"
-                        className="w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs border border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <Smartphone className="w-4 h-4 text-slate-300" />
-                        <span>{isHi ? 'पुराने फोन के लिए (v7a APK)' : 'Older Devices (32-bit v7a)'}</span>
-                      </a>
-                    </div>
-
-                    <div className="text-[11px] text-slate-400 flex items-center justify-center lg:justify-start gap-2 pt-1 font-medium">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      <span>{isHi ? 'सुरक्षित एवं सत्यापित एपीके · साइज: ~50 MB · Android 6.0+' : 'Verified Secure APK · Size: ~50 MB · Android 6.0+'}</span>
-                    </div>
-
-                  </div>
-
-                  {/* Right Column: Visual App Mockup Preview */}
-                  <div className="lg:col-span-5 flex justify-center">
-                    <div className="w-64 sm:w-72 rounded-[2.5rem] p-3 bg-gradient-to-b from-slate-700 via-slate-800 to-slate-900 border-4 border-slate-600 shadow-2xl shadow-black/60">
-                      <div className="rounded-[2rem] overflow-hidden bg-[#0c2340] border border-white/10 p-5 text-center space-y-4">
-                        
-                        {/* Speaker Notch */}
-                        <div className="w-16 h-1.5 bg-white/20 rounded-full mx-auto" />
-
-                        {/* App Logo & Badge */}
-                        <div className="w-16 h-16 mx-auto drop-shadow-md flex items-center justify-center">
-                          <img src={logoSrc} alt={schoolName} className="w-full h-full object-contain" />
-                        </div>
-
-                        <div>
-                          <div className="text-xs font-black text-white uppercase tracking-wider">MNP SCHOOL APP</div>
-                          <div className="text-[10px] text-[#F4B323] font-bold mt-0.5">Mora-Mairi, Siwan</div>
-                        </div>
-
-                        {/* Sample App Screen Mockup Items */}
-                        <div className="space-y-2 text-left text-xs">
-                          <div className="p-2 rounded-xl bg-white/10 flex items-center justify-between text-white">
-                            <span className="font-bold">{isHi ? 'आज की उपस्थिति' : "Today's Attendance"}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">{isHi ? 'उपस्थित ✓' : 'Present ✓'}</span>
-                          </div>
-                          <div className="p-2 rounded-xl bg-white/10 flex items-center justify-between text-white">
-                            <span className="font-bold">{isHi ? 'सत्र परिणाम' : 'Session Result'}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">{isHi ? 'A+ ग्रेड' : 'Grade A+'}</span>
-                          </div>
-                          <div className="p-2 rounded-xl bg-white/10 flex items-center justify-between text-white">
-                            <span className="font-bold">{isHi ? 'स्कूल नोटिस' : 'School Notice'}</span>
-                            <span className="text-[10px] text-slate-300">{isHi ? 'नया अलर्ट' : 'New Alert'}</span>
-                          </div>
-                        </div>
-
-                        {/* Mock Button */}
-                        <a
-                          href="https://github.com/Rvsharma1218/MNP-School/releases/download/v1.0.4-build25/app-arm64-v8a-release.apk"
-                          download="MNP_School_v1.0.4_Build25.apk"
-                          className="block w-full py-2.5 rounded-xl bg-[#F4B323] text-[#0c2340] font-black text-xs hover:brightness-110 transition-all shadow-md"
-                        >
-                          {isHi ? 'इंस्टॉल करें' : 'Install APK'}
-                        </a>
-
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-
-              </div>
-            </section>
-
-
             <section id="contact" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-28">
               <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-10 space-y-8">
 
@@ -3184,6 +3148,16 @@ export default function SignInView() {
                   >
                     <Sparkles className="w-3.5 h-3.5 text-[#F4B323]" />
                     <span>{isHi ? 'विद्यार्थी नामांकन डेस्क →' : 'Student Admission Desk →'}</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/admit-card')}
+                    className="hover:text-[#F4B323] transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-sky-400" />
+                    <span>{isHi ? 'एडमिट कार्ड डाउनलोड (PDF) →' : 'Admit Card Download (PDF) →'}</span>
                   </button>
                 </li>
                 <li>

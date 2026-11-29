@@ -4,12 +4,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Award, Search, Download, Printer, FileText, CheckCircle2, AlertCircle,
   Phone, Hash, GraduationCap, ExternalLink, RefreshCw, Sparkles, BookOpen,
-  ShieldCheck, Lock
+  ShieldCheck, Lock, Calendar
 } from 'lucide-react';
 import {
   createSingleResultPDFDoc,
   exportSingleResultPDF,
   printSingleResultPDF,
+  createSingleAdmitCardPDFDoc,
+  exportSingleAdmitCardPDF,
+  printSingleAdmitCardPDF,
   isPrePrimaryClass,
   parseCleanClassAndSection
 } from '../lib/exportUtils';
@@ -18,18 +21,25 @@ import { PageBanner } from './PublicPages';
 const DEFAULT_RELEASED = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 const ALL_SCHOOL_CLASSES = ['Nursery', 'LKG', 'UKG', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
-export default function PublicResultPortal({ isHi = false, schoolName = 'Mission Navodaya Public School', primaryPhone = '8603481865', schoolId = 'SCHOOL_007' }) {
+export default function PublicResultPortal({
+  mode = 'result', // 'result' | 'admit-card'
+  isHi = false,
+  schoolName = 'Mission Navodaya Public School',
+  primaryPhone = '8603481865',
+  schoolId = 'SCHOOL_007'
+}) {
+  const isAdmitMode = mode === 'admit-card';
   const [releasedClasses, setReleasedClasses] = useState(DEFAULT_RELEASED);
   const [availableExams, setAvailableExams] = useState([]);
 
-  const [className, setClassName] = useState('1st');
+  const [className, setClassName] = useState(isAdmitMode ? 'Nursery' : '1st');
   const [rollNumber, setRollNumber] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [selectedExamFilter, setSelectedExamFilter] = useState('all');
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [foundData, setFoundData] = useState(null); // { student, results, settings }
+  const [foundData, setFoundData] = useState(null);
   const [activeResultIdx, setActiveResultIdx] = useState(0);
 
   const [pdfBlobUrl, setPdfBlobUrl] = useState('');
@@ -38,39 +48,52 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
 
   useEffect(() => {
     let mounted = true;
-    fetch(`/api/public-result?schoolId=${encodeURIComponent(schoolId)}`)
+    const endpoint = isAdmitMode
+      ? `/api/public-admit-card?schoolId=${encodeURIComponent(schoolId)}`
+      : `/api/public-result?schoolId=${encodeURIComponent(schoolId)}`;
+
+    fetch(endpoint)
       .then(r => r.json())
       .then(data => {
         if (!mounted || !data?.success) return;
-        if (Array.isArray(data.releasedClasses) && data.releasedClasses.length > 0) {
+        if (!isAdmitMode && Array.isArray(data.releasedClasses) && data.releasedClasses.length > 0) {
           setReleasedClasses(data.releasedClasses);
           setClassName(prev => data.releasedClasses.includes(prev) ? prev : data.releasedClasses[0]);
         }
         if (Array.isArray(data.exams)) {
-          setAvailableExams(data.exams);
+          setAvailableExams(
+            data.exams.map(ex => (typeof ex === 'string' ? ex : ex?.title)).filter(Boolean)
+          );
         }
       })
       .catch(() => {});
     return () => { mounted = false; };
-  }, [schoolId]);
+  }, [schoolId, isAdmitMode]);
 
   useEffect(() => {
     return () => {
-      if (prevUrlRef.current) {
-        URL.revokeObjectURL(prevUrlRef.current);
-      }
+      if (prevUrlRef.current) URL.revokeObjectURL(prevUrlRef.current);
     };
   }, []);
 
-  const buildPdfPreview = async (resultObj, studentObj, settingsObj) => {
+  const buildPdfPreview = async (payload, idx) => {
     setPdfGenerating(true);
     try {
-      const doc = await createSingleResultPDFDoc(resultObj, studentObj, settingsObj);
+      let doc;
+      if (isAdmitMode) {
+        doc = await createSingleAdmitCardPDFDoc(
+          payload.student,
+          payload.settings,
+          payload.timetable,
+          payload.examTitle
+        );
+      } else {
+        const res = payload.results[idx] || payload.results[0];
+        doc = await createSingleResultPDFDoc(res, payload.student, payload.settings);
+      }
       const blob = doc.output('blob');
       const nextUrl = URL.createObjectURL(blob);
-      if (prevUrlRef.current) {
-        URL.revokeObjectURL(prevUrlRef.current);
-      }
+      if (prevUrlRef.current) URL.revokeObjectURL(prevUrlRef.current);
       prevUrlRef.current = nextUrl;
       setPdfBlobUrl(nextUrl);
     } catch (e) {
@@ -82,18 +105,21 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
   };
 
   useEffect(() => {
-    if (!foundData || !foundData.results?.length) return;
-    const res = foundData.results[activeResultIdx] || foundData.results[0];
-    buildPdfPreview(res, foundData.student, foundData.settings);
-  }, [foundData, activeResultIdx]);
+    if (!foundData) return;
+    if (!isAdmitMode && !foundData.results?.length) return;
+    buildPdfPreview(foundData, activeResultIdx);
+  }, [foundData, activeResultIdx, isAdmitMode]);
 
-  const isClassReleased = (cls) => releasedClasses.some(c => c.toLowerCase() === String(cls || '').toLowerCase());
+  const isClassAllowed = (cls) => {
+    if (isAdmitMode) return true;
+    return releasedClasses.some(c => c.toLowerCase() === String(cls || '').toLowerCase());
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!isClassReleased(className)) {
+    if (!isClassAllowed(className)) {
       setErrorMsg(
         isHi
           ? `कक्षा ${className} का परीक्षा परिणाम अभी जारी नहीं हुआ है। अभी केवल कक्षा ${releasedClasses.join(', ')} का परिणाम जारी किया गया है।`
@@ -114,7 +140,8 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
 
     setLoading(true);
     try {
-      const resp = await fetch('/api/public-result', {
+      const apiPath = isAdmitMode ? '/api/public-admit-card' : '/api/public-result';
+      const resp = await fetch(apiPath, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -127,7 +154,7 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
       });
       const data = await resp.json();
       if (!resp.ok || !data?.success) {
-        setErrorMsg(data?.error || (isHi ? 'परिणाम नहीं मिला। कृपया विवरण जांचें।' : 'Result not found. Please check your details.'));
+        setErrorMsg(data?.error || (isHi ? 'रिकॉर्ड नहीं मिला। कृपया विवरण जांचें।' : 'Record not found. Please check your details.'));
         setFoundData(null);
         return;
       }
@@ -150,71 +177,101 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
     setPdfBlobUrl('');
   };
 
-  const activeResult = foundData?.results?.[activeResultIdx] || foundData?.results?.[0];
+  const activeResult = !isAdmitMode ? (foundData?.results?.[activeResultIdx] || foundData?.results?.[0]) : null;
+
+  const handleDownloadPdf = () => {
+    if (!foundData) return;
+    if (isAdmitMode) {
+      exportSingleAdmitCardPDF(foundData.student, foundData.settings, foundData.timetable, foundData.examTitle);
+    } else if (activeResult) {
+      exportSingleResultPDF(activeResult, foundData.student, foundData.settings);
+    }
+  };
+
+  const handlePrintPdf = () => {
+    if (!foundData) return;
+    if (isAdmitMode) {
+      printSingleAdmitCardPDF(foundData.student, foundData.settings, foundData.timetable, foundData.examTitle);
+    } else if (activeResult) {
+      printSingleResultPDF(activeResult, foundData.student, foundData.settings);
+    }
+  };
 
   return (
     <div className="w-full space-y-8 sm:space-y-12 pb-16">
       <PageBanner
-        title={isHi ? 'ऑनलाइन परीक्षा परिणाम पोर्टल (2026)' : 'Official Online Exam Result Portal'}
-        subtitle={
-          isHi
-            ? `कक्षा ${releasedClasses.join(', ')} के परीक्षा परिणाम घोषित हो चुके हैं। अपनी कक्षा, रोल नंबर और मोबाइल नंबर भरकर मूल मार्कशीट PDF देखें और डाउनलोड करें।`
-            : `Results for Classes ${releasedClasses.join(', ')} have been released! Enter Class, Roll Number & Registered Phone to view and download the official Marksheet PDF.`
+        title={
+          isAdmitMode
+            ? (isHi ? 'प्रवेश पत्र (Admit Card) डाउनलोड पोर्टल' : 'Official Exam Admit Card Portal')
+            : (isHi ? 'ऑनलाइन परीक्षा परिणाम पोर्टल (2026)' : 'Official Online Exam Result Portal')
         }
-        breadcrumb={isHi ? 'परीक्षा परिणाम' : 'Check Result'}
+        subtitle={
+          isAdmitMode
+            ? (isHi
+                ? 'विद्यार्थी की कक्षा, रोल नंबर और पंजीकृत मोबाइल नंबर भरकर मूल प्रवेश पत्र (Admit Card) PDF देखें और डाउनलोड करें।'
+                : 'Enter Class, Roll Number & Registered Phone Number to view and download the official stamped Exam Admit Card PDF.')
+            : (isHi
+                ? `कक्षा ${releasedClasses.join(', ')} के परीक्षा परिणाम घोषित हो चुके हैं। अपनी कक्षा, रोल नंबर और मोबाइल नंबर भरकर मूल मार्कशीट PDF देखें और डाउनलोड करें।`
+                : `Results for Classes ${releasedClasses.join(', ')} have been released! Enter Class, Roll Number & Registered Phone to view and download the official Marksheet PDF.`)
+        }
+        breadcrumb={isAdmitMode ? (isHi ? 'प्रवेश पत्र डाउनलोड' : 'Admit Card') : (isHi ? 'परीक्षा परिणाम' : 'Check Result')}
         isHi={isHi}
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
-        {/* Live Released Classes Strip */}
-        <div className="rounded-2xl bg-gradient-to-r from-[#091A32] via-[#102747] to-[#1E3A8A] p-4 sm:p-5 text-white border border-amber-400/30 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F4B323] text-[#091A32] flex items-center justify-center shrink-0 shadow-md">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs sm:text-sm font-black tracking-wide flex flex-wrap items-center gap-2">
-                <span>{isHi ? 'परिणाम घोषित: कक्षा 1 से 6 तक' : 'RESULT RELEASED: CLASSES 1st TO 6th'}</span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black uppercase animate-pulse">
-                  LIVE NOW
-                </span>
+        {/* Live Released Strip — Shown ONLY for Results (never for Admit Card) */}
+        {!isAdmitMode && (
+          <div className="rounded-2xl bg-gradient-to-r from-[#091A32] via-[#102747] to-[#1E3A8A] p-4 sm:p-5 text-white border border-amber-400/30 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#F4B323] text-[#091A32] flex items-center justify-center shrink-0 shadow-md">
+                <Sparkles className="w-5 h-5" />
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-300 mt-1">
-                {isHi
-                  ? 'अन्य कक्षाओं (Nursery–UKG, 7th–8th) के परिणाम तैयार होते ही इसी पोर्टल पर उपलब्ध होंगे।'
-                  : 'Remaining classes (Nursery–UKG & 7th–8th) will unlock here automatically once published.'}
-              </p>
+              <div>
+                <div className="text-xs sm:text-sm font-black tracking-wide flex flex-wrap items-center gap-2">
+                  <span>{isHi ? 'परिणाम घोषित: कक्षा 1 से 6 तक' : 'RESULT RELEASED: CLASSES 1st TO 6th'}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black uppercase animate-pulse">
+                    LIVE NOW
+                  </span>
+                </div>
+                <p className="text-[11px] sm:text-xs text-slate-300 mt-1">
+                  {isHi
+                    ? 'अन्य कक्षाओं (Nursery–UKG, 7th–8th) के परिणाम तैयार होते ही इसी पोर्टल पर उपलब्ध होंगे।'
+                    : 'Remaining classes (Nursery–UKG & 7th–8th) will unlock here automatically once published.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {releasedClasses.map(c => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => { setClassName(c); setErrorMsg(''); }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                    className === c && !foundData
+                      ? 'bg-[#F4B323] text-[#091A32] shadow-sm'
+                      : 'bg-white/10 hover:bg-white/20 text-white border border-white/15'
+                  }`}
+                >
+                  {c} ✓
+                </button>
+              ))}
             </div>
           </div>
+        )}
 
-          <div className="flex flex-wrap gap-1.5">
-            {releasedClasses.map(c => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => { setClassName(c); setErrorMsg(''); }}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
-                  className === c && !foundData
-                    ? 'bg-[#F4B323] text-[#091A32] shadow-sm'
-                    : 'bg-white/10 hover:bg-white/20 text-white border border-white/15'
-                }`}
-              >
-                {c} ✓
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Step 1: Verification Form OR Step 2: Result + Original PDF Preview */}
+        {/* Step 1: Verification Form OR Step 2: Original PDF Preview & Download */}
         {!foundData ? (
           <div className="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
             <div className="px-6 py-5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <Award className="w-5 h-5 text-[#1F108E]" />
+                {isAdmitMode ? <FileText className="w-5 h-5 text-[#1F108E]" /> : <Award className="w-5 h-5 text-[#1F108E]" />}
                 <div>
                   <h2 className="text-base font-black text-[#0c2340]">
-                    {isHi ? 'अपना परीक्षा परिणाम खोजें' : 'Verify Student Details'}
+                    {isAdmitMode
+                      ? (isHi ? 'अपना प्रवेश पत्र (Admit Card) डाउनलोड करें' : 'Download Admit Card PDF')
+                      : (isHi ? 'अपना परीक्षा परिणाम खोजें' : 'Verify Student Details')}
                   </h2>
                   <p className="text-[11px] text-slate-500">
                     {isHi ? 'क्लास, रोल नंबर और स्कूल में दर्ज मोबाइल नंबर भरें' : 'Enter Class, Roll Number & Registered Phone Number'}
@@ -244,10 +301,10 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
                     className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-[#14243B] focus:outline-none focus:ring-2 focus:ring-[#1F108E]/20 focus:border-[#1F108E] cursor-pointer"
                   >
                     {ALL_SCHOOL_CLASSES.map(c => {
-                      const released = isClassReleased(c);
+                      const allowed = isClassAllowed(c);
                       return (
                         <option key={c} value={c}>
-                          Class {c} {released ? '— (Result Released ✓)' : '— (Coming Soon)'}
+                          Class {c} {!isAdmitMode ? (allowed ? '— (Result Released ✓)' : '— (Coming Soon)') : ''}
                         </option>
                       );
                     })}
@@ -255,7 +312,7 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
                 </div>
               </div>
 
-              {!isClassReleased(className) && (
+              {!isAdmitMode && !isClassAllowed(className) && (
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-2 text-amber-900 text-xs font-semibold">
                   <Lock className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>
@@ -301,7 +358,7 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
                 </div>
               </div>
 
-              {availableExams.length > 1 && (
+              {!isAdmitMode && availableExams.length > 1 && (
                 <div>
                   <label className="block text-xs font-bold text-[#14243B] mb-1.5">
                     {isHi ? 'परीक्षा चुनें (Exam)' : 'Select Exam'}
@@ -321,18 +378,22 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
 
               <button
                 type="submit"
-                disabled={loading || !isClassReleased(className)}
+                disabled={loading || !isClassAllowed(className)}
                 className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0c2340] to-[#1F108E] hover:brightness-110 disabled:opacity-50 text-white font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
               >
                 {loading ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>{isHi ? 'खोजा जा रहा है...' : 'Verifying & Loading Result...'}</span>
+                    <span>{isHi ? 'खोजा जा रहा है...' : 'Verifying Details...'}</span>
                   </>
                 ) : (
                   <>
                     <Search className="w-4 h-4 text-[#F4B323]" />
-                    <span>{isHi ? 'मूल मार्कशीट PDF देखें और डाउनलोड करें' : 'View Original Marksheet PDF'}</span>
+                    <span>
+                      {isAdmitMode
+                        ? (isHi ? 'मूल प्रवेश पत्र PDF देखें और डाउनलोड करें' : 'View Original Admit Card PDF')
+                        : (isHi ? 'मूल मार्कशीट PDF देखें और डाउनलोड करें' : 'View Original Marksheet PDF')}
+                    </span>
                   </>
                 )}
               </button>
@@ -378,7 +439,7 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => activeResult && exportSingleResultPDF(activeResult, foundData.student, foundData.settings)}
+                  onClick={handleDownloadPdf}
                   className="px-4 py-2.5 rounded-xl bg-[#F4B323] hover:bg-amber-400 text-[#0c2340] font-black text-xs shadow-md flex items-center gap-1.5 cursor-pointer transition-all"
                 >
                   <Download className="w-4 h-4" />
@@ -397,7 +458,7 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
                 )}
                 <button
                   type="button"
-                  onClick={() => activeResult && printSingleResultPDF(activeResult, foundData.student, foundData.settings)}
+                  onClick={handlePrintPdf}
                   className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -409,13 +470,12 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
                   className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  <span>{isHi ? 'दूसरा परिणाम देखें' : 'Check Another'}</span>
+                  <span>{isHi ? 'दूसरा खोजें' : 'Check Another'}</span>
                 </button>
               </div>
             </div>
 
-            {/* Multiple Exams Switcher (when a student has 2+ results added) */}
-            {foundData.results.length > 1 && (
+            {!isAdmitMode && foundData.results?.length > 1 && (
               <div className="flex flex-wrap items-center gap-2 bg-white p-3 rounded-2xl border border-slate-200">
                 <span className="text-xs font-bold text-slate-600 px-1 flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5 text-[#1F108E]" />
@@ -443,7 +503,11 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
               <div className="px-5 py-3 bg-[#091A32] text-white flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-bold">
                   <FileText className="w-4 h-4 text-[#F4B323]" />
-                  <span>Official Marksheet Preview — {activeResult?.examName || 'Examination Result'}</span>
+                  <span>
+                    {isAdmitMode
+                      ? `Official Admit Card Preview — ${foundData.examTitle || 'ANNUAL EXAMINATION 2026'}`
+                      : `Official Marksheet Preview — ${activeResult?.examName || 'Examination Result'}`}
+                  </span>
                 </div>
                 {pdfGenerating && (
                   <span className="text-[11px] text-amber-300 font-semibold animate-pulse">Generating Original PDF...</span>
@@ -454,14 +518,50 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
                 <div className="hidden md:block w-full bg-slate-800">
                   <iframe
                     src={`${pdfBlobUrl}#toolbar=1&navpanes=0`}
-                    title="Official Marksheet PDF Preview"
+                    title="Official Document PDF Preview"
                     className="w-full h-[840px] border-0"
                   />
                 </div>
               )}
 
-              {/* Visual Marksheet Breakdown (always visible on mobile; below or fallback if iframe blocked) */}
-              {activeResult && (() => {
+              {/* Mobile View Breakdown */}
+              {isAdmitMode ? (
+                <div className="md:hidden p-4 space-y-4">
+                  <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#0c2340]">
+                      {isHi ? 'मूल प्रवेश पत्र PDF सेव करने के लिए टैप करें:' : 'Tap Download for the printable A4 Admit Card:'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleDownloadPdf}
+                      className="px-3 py-1.5 rounded-lg bg-[#1F108E] text-white text-[11px] font-black shrink-0"
+                    >
+                      Download PDF
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-100 text-slate-700 font-bold">
+                        <tr>
+                          <th className="px-3 py-2 flex items-center gap-1"><Calendar className="w-3 h-3" /> Date</th>
+                          <th className="px-3 py-2">Subject</th>
+                          <th className="px-3 py-2">Timing</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {(foundData.timetable || []).map((row, idx) => (
+                          <tr key={idx}>
+                            <td className="px-3 py-2 font-semibold text-slate-700">{row.day}</td>
+                            <td className="px-3 py-2 font-bold text-[#0c2340]">{row.subject}</td>
+                            <td className="px-3 py-2 text-slate-600">{row.timing}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : activeResult && (() => {
                 const rawSubs = Array.isArray(activeResult.subjects) && activeResult.subjects.length > 0
                   ? activeResult.subjects
                   : [{ subjectName: activeResult.subject || 'General', totalMarks: activeResult.totalMarks || 100, marks: activeResult.marks || 0 }];
@@ -479,7 +579,7 @@ export default function PublicResultPortal({ isHi = false, schoolName = 'Mission
                       </span>
                       <button
                         type="button"
-                        onClick={() => exportSingleResultPDF(activeResult, foundData.student, foundData.settings)}
+                        onClick={handleDownloadPdf}
                         className="px-3 py-1.5 rounded-lg bg-[#1F108E] text-white text-[11px] font-black shrink-0"
                       >
                         Download PDF
