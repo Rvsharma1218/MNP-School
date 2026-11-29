@@ -264,7 +264,7 @@ function AppContent() {
     const cleanPath = (currentPath || '').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
 
     // 1. Allow public website and auth routes if unauthenticated
-    const publicPages = ['/', '/signin', '/signup', '/forgot-password', '/about', '/admissions', '/academics', '/gallery', '/contact', '/download', '/results'];
+    const publicPages = ['/', '/signin', '/signup', '/forgot-password', '/about', '/admissions', '/academics', '/gallery', '/contact', '/download', '/results', '/check-result'];
     if (!currentUser) {
       if (!publicPages.includes(cleanPath)) {
         navigate('/signin');
@@ -343,7 +343,6 @@ function AppContent() {
   if (!currentUser) {
     if (cleanPath === '/signup') return <SignUpView />;
     if (cleanPath === '/forgot-password') return <ForgotPasswordView />;
-    if (cleanPath === '/results') return <ResultsView />;
     return <SignInView />;
   }
 

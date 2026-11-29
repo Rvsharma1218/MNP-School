@@ -8,6 +8,7 @@ import {
   ContactPageView,
   DownloadPageView
 } from './PublicPages';
+import PublicResultPortal from './PublicResultPortal';
 import React, { useState, useEffect } from 'react';
 import { db } from '../lib/firebase';
 import { doc, onSnapshot, setDoc, serverTimestamp, collection } from 'firebase/firestore';
@@ -24,7 +25,7 @@ import {
   Activity, Monitor, Trophy, HelpCircle, MapPin, Clock, MessageSquare,
   Globe, Briefcase, Menu, X, ExternalLink, Calendar, Star,
   TrendingUp, QrCode, CheckCircle as CheckIcon, Smartphone, Download,
-  Send, Bus
+  Send, Bus, Bell
 } from 'lucide-react';
 
 const hasDevanagari = (text) => /[\u0900-\u097F]/.test(String(text || ''));
@@ -517,50 +518,61 @@ export default function SignInView() {
       })()}
 
       {/* ───────────────────────────────────────────────────────────── */}
-      {/* 1. TOP ANNOUNCEMENT STRIP (Navy #102747 + Gold #F4B323)       */}
+      {/* 1. TOP ANNOUNCEMENT STRIP (Result Out + Admin Notifications)  */}
       {/* ───────────────────────────────────────────────────────────── */}
-      <div className="bg-[#091A32] text-white text-[11px] font-bold px-4 sm:px-6 lg:px-8 py-2 border-b border-[#1E3A60] hidden sm:block">
-        <div className="w-full flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {isAdmissionOpen ? (
-              <>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#F4B323] text-[#091A32] text-[10px] font-black uppercase tracking-wider">
-                  {isHi ? `प्रवेश प्रारंभ ${currentSession}` : `Admissions ${currentSession}`}
-                </span>
-                <span className="text-slate-200">
-                  {isHi ? `नर्सरी से 8वीं तक नामांकन जारी · मोरा-मैरी, सीवान (बिहार)` : `Now Enrolling ${admissionClasses} · ${schoolLocation}`}
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[10px] font-bold uppercase tracking-wider border border-slate-600">
-                  {isHi ? `सत्र ${currentSession}` : `Session ${currentSession}`}
-                </span>
-                <span className="text-slate-200">
-                  {isHi ? `शैक्षणिक सत्र प्रगति पर है · मोरा-मैरी, सीवान (बिहार)` : `Academic Session in Progress · ${schoolLocation}`}
-                </span>
-              </>
-            )}
-          </div>
+      {(() => {
+        const activeAdminNotifs = Array.isArray(websiteConfig?.notifications)
+          ? websiteConfig.notifications.filter(n => n && n.active !== false)
+          : [];
+        const releasedClsList = Array.isArray(websiteConfig?.releasedClasses) && websiteConfig.releasedClasses.length > 0
+          ? websiteConfig.releasedClasses.join(', ')
+          : '1st to 6th';
+        return (
+          <div className="bg-[#091A32] text-white text-[11px] font-bold px-3 sm:px-6 lg:px-8 py-2 border-b border-[#1E3A60]">
+            <div className="w-full flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => { setIsLoginModalOpen(false); navigate('/check-result'); }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer transition-colors shadow-xs"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                  <span>{isHi ? 'रिज़ल्ट जारी' : 'RESULT OUT'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsLoginModalOpen(false); navigate('/check-result'); }}
+                  className="text-left text-amber-300 hover:text-white truncate cursor-pointer transition-colors"
+                >
+                  {isHi
+                    ? `🎉 कक्षा ${releasedClsList} का परीक्षा परिणाम जारी — मूल मार्कशीट PDF देखें व डाउनलोड करें →`
+                    : `🎉 Class ${releasedClsList} Exam Results Released — View & Download Original PDF →`}
+                </button>
+                {activeAdminNotifs.length > 0 && (
+                  <span className="hidden xl:inline-flex items-center gap-1.5 text-slate-300 border-l border-slate-700 pl-3 truncate max-w-md">
+                    <Bell className="w-3 h-3 text-[#F4B323] shrink-0" />
+                    <span className="truncate">
+                      {resolveCmsField(activeAdminNotifs[0], 'title', activeAdminNotifs[0].title || '', activeAdminNotifs[0].titleHi || '', isHi)}
+                    </span>
+                  </span>
+                )}
+              </div>
 
-          <div className="flex items-center gap-5 text-slate-300">
-            <a href={`tel:${primaryPhone}`} className="hover:text-[#F4B323] transition-colors flex items-center gap-1.5">
-              <Phone className="w-3 h-3 text-[#F4B323]" />
-              <span>+91 {primaryPhone}</span>
-            </a>
-            <span className="text-slate-600">·</span>
-            <a href={`mailto:${officialEmail}`} className="hover:text-[#F4B323] transition-colors flex items-center gap-1.5">
-              <Mail className="w-3 h-3 text-[#F4B323]" />
-              <span>{officialEmail}</span>
-            </a>
-            <span className="text-slate-600">·</span>
-            <span className="flex items-center gap-1">
-              <Clock className="w-3 h-3 text-[#F4B323]" />
-              <span>{isHi ? 'सोम – शनि: 8:00 AM – 2:00 PM' : 'Mon – Sat: 8:00 AM – 2:00 PM'}</span>
-            </span>
+              <div className="hidden sm:flex items-center gap-4 text-slate-300 shrink-0">
+                <a href={`tel:${primaryPhone}`} className="hover:text-[#F4B323] transition-colors flex items-center gap-1.5">
+                  <Phone className="w-3 h-3 text-[#F4B323]" />
+                  <span>+91 {primaryPhone}</span>
+                </a>
+                <span className="text-slate-600">·</span>
+                <span className="hidden lg:flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-[#F4B323]" />
+                  <span>{isHi ? 'सोम – शनि: 8:00 AM – 2:00 PM' : 'Mon – Sat: 8:00 AM – 2:00 PM'}</span>
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* ───────────────────────────────────────────────────────────── */}
       {/* 2. MAIN HEADER & INSTITUTIONAL NAVIGATION                    */}
@@ -655,6 +667,19 @@ export default function SignInView() {
             </button>
             <button
               type="button"
+              onClick={() => { setIsLoginModalOpen(false); navigate('/check-result'); }}
+              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                activeRoute === '/check-result' || activeRoute === '/results'
+                  ? 'bg-[#F4B323] text-[#0c2340] font-black shadow-xs'
+                  : 'text-emerald-300 hover:text-[#F4B323] hover:bg-white/5 font-black'
+              }`}
+            >
+              <Award className="w-3.5 h-3.5" />
+              <span>{isHi ? 'रिज़ल्ट' : 'Results'}</span>
+              <span className="px-1.5 py-0.2 rounded bg-emerald-500 text-white text-[9px] font-black">NEW</span>
+            </button>
+            <button
+              type="button"
               onClick={() => { setIsLoginModalOpen(false); navigate('/download'); }}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                 activeRoute === '/download' 
@@ -702,6 +727,17 @@ export default function SignInView() {
                     <span>{isHi ? `प्रवेश ${currentSession}` : `Admissions ${currentSession}`}</span>
                   </a>
                 )}
+                <button
+                  type="button"
+                  onClick={() => { setIsNavDropdownOpen(false); navigate('/check-result'); }}
+                  className="w-full text-left flex items-center justify-between gap-2 px-4 py-2 text-xs font-black text-emerald-300 hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <Award className="w-3.5 h-3.5" />
+                    <span>{isHi ? 'रिज़ल्ट 2026 देखें' : 'Results 2026 (PDF)'}</span>
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[9px]">OUT</span>
+                </button>
                 <a href="#features" onClick={() => setIsNavDropdownOpen(false)} className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-200 hover:text-[#F4B323] hover:bg-white/10 transition-colors">
                   <Award className="w-3.5 h-3.5 text-[#F4B323]" />
                   <span>{isHi ? 'विशेषताएं' : 'Features & Pillars'}</span>
@@ -992,9 +1028,25 @@ export default function SignInView() {
                   <Smartphone className="w-4 h-4 text-[#F4B323]" />
                   <span>{isHi ? 'मोबाइल ऐप डाउनलोड' : 'Download Mobile App'}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => closeMobileMenuAndNavigate('/contact')}
+                  <button
+                    type="button"
+                    onClick={() => closeMobileMenuAndNavigate('/check-result')}
+                    className="w-full text-left px-3.5 py-2.5 bg-emerald-500/15 hover:bg-emerald-500/25 border-b border-white/10 transition-colors cursor-pointer flex items-center justify-between group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center text-white flex-shrink-0">
+                        <Award className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-black text-emerald-300">{isHi ? 'परीक्षा परिणाम 2026 (कक्षा 1–6)' : 'Exam Results 2026 (Class 1–6)'}</div>
+                        <div className="text-[10px] text-slate-300">{isHi ? 'मार्कशीट PDF देखें व डाउनलोड करें' : 'View & Download Official Marksheet PDF'}</div>
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black">LIVE</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => closeMobileMenuAndNavigate('/contact')}
                     className="w-full text-left px-3.5 py-2.5 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer flex items-center justify-between group"
                   >
                     <div className="flex items-center gap-3">
@@ -1110,6 +1162,13 @@ export default function SignInView() {
               schoolLocation={schoolLocation}
               primaryPhone={primaryPhone}
               officialEmail={officialEmail}
+            />
+          ) : activeRoute === '/check-result' || activeRoute === '/results' ? (
+            <PublicResultPortal
+              isHi={isHi}
+              schoolName={schoolName}
+              primaryPhone={primaryPhone}
+              schoolId="SCHOOL_007"
             />
           ) : activeRoute === '/download' ? (
             <DownloadPageView
@@ -1534,7 +1593,121 @@ export default function SignInView() {
             </section>
 
             {/* ── SECTION 2: INSTITUTIONAL TRUST & KEY METRICS (220+ Active Students, Nursery-8th, 100% Care) ── */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 space-y-6">
+              {/* Live Results Released Banner + Dynamic Admin Notifications Feed */}
+              {(() => {
+                const releasedCls = Array.isArray(websiteConfig?.releasedClasses) && websiteConfig.releasedClasses.length > 0
+                  ? websiteConfig.releasedClasses
+                  : ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+                const activeNotifs = (Array.isArray(websiteConfig?.notifications) ? websiteConfig.notifications : [])
+                  .filter(n => n && n.active !== false)
+                  .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+                return (
+                  <div className="space-y-4">
+                    {/* Prominent Result Released Announcement Card */}
+                    <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#091A32] via-[#102747] to-[#1F108E] p-5 sm:p-6 text-white border-2 border-[#F4B323]/60 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                            {isHi ? 'परिणाम घोषित' : 'RESULTS RELEASED'}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#F4B323]/20 text-[#F4B323] border border-[#F4B323]/40 text-[10px] font-black">
+                            {isHi ? `कक्षा ${releasedCls.join(', ')}` : `Classes ${releasedCls.join(', ')}`}
+                          </span>
+                        </div>
+                        <h2 className="text-lg sm:text-xl font-black tracking-tight">
+                          {isHi
+                            ? '🎉 अर्द्धवार्षिक परीक्षा परिणाम 2026 (कक्षा 1 से 6) जारी हो गया है!'
+                            : '🎉 Exam Results 2026 Released for Classes 1st to 6th!'}
+                        </h2>
+                        <p className="text-xs text-slate-300 max-w-2xl">
+                          {isHi
+                            ? 'विद्यार्थी अपनी कक्षा, रोल नंबर और स्कूल में दर्ज मोबाइल नंबर भरकर अपनी मूल मार्कशीट PDF तुरंत देख और डाउनलोड कर सकते हैं।'
+                            : 'Parents and students can now view & download the official stamped Marksheet PDF using Class, Roll Number & Registered Phone Number.'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); navigate('/check-result'); }}
+                        className="px-6 py-3.5 rounded-2xl bg-[#F4B323] hover:bg-amber-400 text-[#091A32] font-black text-xs sm:text-sm shadow-xl flex items-center justify-center gap-2 shrink-0 cursor-pointer hover:scale-[1.02] transition-all"
+                      >
+                        <Award className="w-4 h-4" />
+                        <span>{isHi ? 'अपना रिजल्ट और PDF देखें →' : 'Check Result & Download PDF →'}</span>
+                      </button>
+                    </div>
+
+                    {/* Dynamic Unlimited Notifications published from MNP Admin App */}
+                    {activeNotifs.length > 0 && (
+                      <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-lg space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-[#1F108E] flex items-center justify-center">
+                              <Bell className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <h3 className="text-sm font-black text-[#0c2340]">
+                                {isHi ? 'ताज़ा विद्यालय सूचनाएं एवं अपडेट्स' : 'Latest School Notifications & Updates'}
+                              </h3>
+                              <p className="text-[11px] text-slate-500">
+                                {isHi ? `${activeNotifs.length} सक्रिय सूचनाएं` : `${activeNotifs.length} active school announcement(s)`}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {activeNotifs.map((n, idx) => {
+                            const nTitle = resolveCmsField(n, 'title', n.title || 'School Notice', n.titleHi || n.title || 'विद्यालय सूचना', isHi);
+                            const nMsg = resolveCmsField(n, 'message', n.message || '', n.messageHi || n.message || '', isHi);
+                            const nBadge = resolveCmsField(n, 'badge', n.badge || (n.type || 'NOTICE').toUpperCase(), n.badgeHi || n.badge || 'सूचना', isHi);
+                            const nActionText = resolveCmsField(n, 'actionText', n.actionText || '', n.actionTextHi || n.actionText || '', isHi);
+                            const typeTone =
+                              n.type === 'result' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' :
+                              n.type === 'urgent' ? 'bg-red-50 border-red-200 text-red-900' :
+                              n.type === 'admission' ? 'bg-amber-50 border-amber-200 text-amber-950' :
+                              'bg-slate-50 border-slate-200 text-slate-900';
+                            const badgeTone =
+                              n.type === 'result' ? 'bg-emerald-600 text-white' :
+                              n.type === 'urgent' ? 'bg-red-600 text-white' :
+                              n.type === 'admission' ? 'bg-amber-500 text-slate-950' :
+                              'bg-[#1F108E] text-white';
+
+                            return (
+                              <div key={n.id || idx} className={`p-3.5 rounded-2xl border ${typeTone} flex flex-col justify-between gap-2.5`}>
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${badgeTone}`}>
+                                      {nBadge}
+                                    </span>
+                                    {n.date && <span className="text-[10px] font-semibold opacity-70">{n.date}</span>}
+                                  </div>
+                                  <div className="text-xs sm:text-sm font-black">{nTitle}</div>
+                                  {nMsg && <p className="text-[11px] sm:text-xs opacity-85 leading-relaxed">{nMsg}</p>}
+                                </div>
+                                {n.targetRoute && n.targetRoute !== 'none' && (
+                                  <div>
+                                    <button
+                                      type="button"
+                                      onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); navigate(n.targetRoute); }}
+                                      className="inline-flex items-center gap-1 text-[11px] font-black text-[#1F108E] hover:underline cursor-pointer"
+                                    >
+                                      <span>{nActionText || (isHi ? 'यहाँ खोलें →' : 'Open Details →')}</span>
+                                      <ArrowRight className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-xl shadow-slate-900/5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
 
                 {/* Metric 1: 220+ Students */}
@@ -2970,6 +3143,16 @@ export default function SignInView() {
                 {isHi ? 'डिजिटल पोर्टल' : 'Digital Portals'}
               </h4>
               <ul className="space-y-2 text-xs text-slate-300 font-medium">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); navigate('/check-result'); }}
+                    className="hover:text-[#F4B323] transition-colors cursor-pointer text-left flex items-center gap-1.5 text-emerald-400 font-bold"
+                  >
+                    <Award className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{isHi ? 'परीक्षा परिणाम 2026 (PDF) →' : 'Exam Results 2026 (PDF) →'}</span>
+                  </button>
+                </li>
                 <li>
                   <button
                     type="button"
