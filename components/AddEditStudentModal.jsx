@@ -22,6 +22,7 @@ import {
   FileCheck
 } from 'lucide-react';
 import ImageCropperModal from './ImageCropperModal';
+import StudentDocumentsSection, { compressImageFile } from './StudentDocumentsSection';
 
 export default function AddEditStudentModal({ student, isOpen, onClose }) {
   const { students, settings, currentUser, addStudent, updateStudent, getNextAdmissionNumber, getNextStudentId, showToast, isPrincipal, hasAllClassesAccess, allowedClasses, setViewingStudentProfile } = useSchoolStore();
@@ -51,6 +52,7 @@ export default function AddEditStudentModal({ student, isOpen, onClose }) {
     photoPath: '',
     aadhaarNumber: '',
     aadhaarDocUrl: '',
+    customDocuments: [],
     admissionNumber: '',
     studentId: '',
     rollNumber: '',
@@ -86,6 +88,7 @@ export default function AddEditStudentModal({ student, isOpen, onClose }) {
         photoUrl: student.photoPath || student.photoUrl || '',
         aadhaarNumber: student.aadhaarNumber || student.aadharNumber || '',
         aadhaarDocUrl: student.aadhaarDocUrl || student.aadhaarDocPath || student.aadhaarCardUrl || '',
+        customDocuments: Array.isArray(student.customDocuments) ? student.customDocuments : [],
         admissionNumber: student.admissionNumber || student.admissionNo || '',
         studentId: student.studentId || student.id || '',
         rollNumber: student.rollNumber || '',
@@ -172,6 +175,7 @@ export default function AddEditStudentModal({ student, isOpen, onClose }) {
       aadhaarDocUrl: formData.aadhaarDocUrl || '',
       aadhaarDocPath: formData.aadhaarDocUrl || '',
       aadhaarCardUrl: formData.aadhaarDocUrl || '',
+      customDocuments: Array.isArray(formData.customDocuments) ? formData.customDocuments : [],
       studentType,
       totalFees: Number(formData.totalFees) || 0,
       paidFees: Number(formData.paidFees) || 0,
@@ -193,42 +197,14 @@ export default function AddEditStudentModal({ student, isOpen, onClose }) {
   const handleAadhaarFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (!file.type.startsWith('image/')) {
-        showToast('Please select a valid image file (JPG/PNG/WebP).', 'error');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
-          const maxWidth = 1000;
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
-          setFormData(prev => ({
-            ...prev,
-            aadhaarDocUrl: compressedDataUrl
-          }));
+      compressImageFile(
+        file,
+        (compressedDataUrl) => {
+          setFormData(prev => ({ ...prev, aadhaarDocUrl: compressedDataUrl }));
           showToast('Aadhaar / ID document photo attached!', 'success');
-        };
-        img.onerror = () => {
-          setFormData(prev => ({
-            ...prev,
-            aadhaarDocUrl: event.target.result
-          }));
-        };
-        img.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
+        },
+        (msg) => showToast(msg, 'error')
+      );
     }
     e.target.value = '';
   };
@@ -812,6 +788,13 @@ export default function AddEditStudentModal({ student, isOpen, onClose }) {
               </div>
             </div>
           </div>
+
+          <StudentDocumentsSection
+            documents={formData.customDocuments}
+            onChange={(nextDocs) => setFormData(prev => ({ ...prev, customDocuments: nextDocs }))}
+            showToast={showToast}
+            compact
+          />
 
           {/* Footer Submit */}
           <div className="pt-3 border-t border-border flex items-center justify-end gap-3">

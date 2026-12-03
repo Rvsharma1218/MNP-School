@@ -199,7 +199,7 @@ export default function StudentFeeDetailModal({ student, isOpen, onClose }) {
         setPaymentAmount('');
       }
     }
-  }, [currentStudent, monthKey]);
+  }, [currentStudent?.id, monthKey, isOpen]);
 
   if (!isOpen || !currentStudent) return null;
 

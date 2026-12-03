@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { useSchoolStore, calculateStudentFeeMetrics, getStudentMonthLedger } from '../lib/store';
-import { exportSingleResultPDF, exportSingleAdmitCardPDF } from '../lib/exportUtils';
+import { exportSingleResultPDF, exportSingleAdmitCardPDF, exportStudentAdmissionProfilePDF } from '../lib/exportUtils';
+import StudentDocumentsSection from './StudentDocumentsSection';
 import {
   X,
   User,
@@ -122,6 +123,7 @@ export default function StudentProfileModal({ student, onClose }) {
     setIsAddStudentOpen,
     setPrintReceiptData,
     setPrintIdCardsData,
+    updateStudent,
     deleteStudent
   } = useSchoolStore();
 
@@ -429,6 +431,18 @@ export default function StudentProfileModal({ student, onClose }) {
             {/* Top Quick Actions */}
             <div className="flex items-center gap-2 flex-shrink-0">
               <button
+                onClick={async () => {
+                  await exportStudentAdmissionProfilePDF(liveStudent || student, feeMetrics, attendance, studentResults, settings);
+                  showToast?.(`Downloaded Admission Profile PDF for ${student.name}!`, 'success');
+                }}
+                className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                title="Download Student Profile & Admission Details PDF with Photo & Docs"
+              >
+                <Download className="w-4 h-4" />
+                <span className="hidden sm:inline">Profile PDF</span>
+              </button>
+
+              <button
                 onClick={() => setActiveTab('reports')}
                 className="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
                 title="Download / Share Full Student Statement & Reports"
@@ -518,6 +532,23 @@ export default function StudentProfileModal({ student, onClose }) {
           {/* TAB 1: OVERVIEW (Purely Personal & Academic Details) */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-primary/5 border border-primary/20">
+                <div>
+                  <h4 className="text-xs font-black text-primary uppercase tracking-wider">Student Admission &amp; Profile Sheet</h4>
+                  <p className="text-[11px] text-text-secondary">Download single A4 PDF with photo, admission particulars &amp; attached documents</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await exportStudentAdmissionProfilePDF(liveStudent || student, feeMetrics, attendance, studentResults, settings);
+                    showToast?.(`Downloaded Admission Profile PDF for ${student.name}!`, 'success');
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Profile PDF</span>
+                </button>
+              </div>
 
               {/* Personal & Academic Details Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -695,6 +726,15 @@ export default function StudentProfileModal({ student, onClose }) {
                   </div>
                 );
               })()}
+
+              <StudentDocumentsSection
+                documents={liveStudent?.customDocuments}
+                allowDownload
+                showToast={showToast}
+                onChange={async (nextDocs) => {
+                  await updateStudent(liveStudent.id, { ...liveStudent, customDocuments: nextDocs });
+                }}
+              />
             </div>
           )}
 
