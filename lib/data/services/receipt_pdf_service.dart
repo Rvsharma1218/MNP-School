@@ -212,7 +212,7 @@ class ReceiptPdfService {
 
     // 13 particulars matching website
     final particulars = <MapEntry<String, double>>[
-      MapEntry('Admission Fee', admission),
+      MapEntry('Registration Fee', admission),
       MapEntry('Tuition Fee', tuition),
       MapEntry('Examination Fee', exam),
       MapEntry('Previous Dues', prevDueParticular),

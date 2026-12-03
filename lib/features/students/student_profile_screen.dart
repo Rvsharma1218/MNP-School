@@ -891,11 +891,17 @@ class _FeesTab extends ConsumerWidget {
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.fees,
-                      arguments: studentId,
-                    ),
+                    onPressed: () async {
+                      await Navigator.pushNamed(
+                        context,
+                        AppRoutes.fees,
+                        arguments: studentId,
+                      );
+                      DatabaseService.instance.invalidateFeesCache();
+                      ref.invalidate(feeProvider(studentId));
+                      ref.invalidate(studentsProvider);
+                      ref.invalidate(dashboardStatsProvider);
+                    },
                     icon: const Icon(Icons.add),
                     label: const Text(
                       'Manage Fees',
@@ -931,7 +937,82 @@ class _FeesTab extends ConsumerWidget {
                 ],
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            FutureBuilder<List<MonthlyFeeModel>>(
+              future: DatabaseService.instance.getMonthlyFees(studentId),
+              builder: (context, snap) {
+                final list = snap.data ?? const <MonthlyFeeModel>[];
+                if (list.isEmpty) return const SizedBox.shrink();
+                final now = DateTime.now();
+                final currKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+                final activeMonthFee = list.cast<MonthlyFeeModel?>().firstWhere(
+                      (m) => m?.month == currKey,
+                      orElse: () => list.first,
+                    );
+                if (activeMonthFee == null) return const SizedBox.shrink();
+                final items = <MapEntry<String, double>>[
+                  if (activeMonthFee.admissionFee > 0) MapEntry('Registration Fee', activeMonthFee.admissionFee),
+                  if (activeMonthFee.tuitionFee > 0) MapEntry('Tuition Fee', activeMonthFee.tuitionFee),
+                  if (activeMonthFee.examinationFee > 0) MapEntry('Examination Fee', activeMonthFee.examinationFee),
+                  if (activeMonthFee.previousDue > 0) MapEntry('Previous Dues', activeMonthFee.previousDue),
+                  if (activeMonthFee.gameFee > 0) MapEntry('Game Fee', activeMonthFee.gameFee),
+                  if (activeMonthFee.reAdmissionFee > 0) MapEntry('Re-Admission Fee', activeMonthFee.reAdmissionFee),
+                  if (activeMonthFee.developmentFee > 0) MapEntry('Development Fee', activeMonthFee.developmentFee),
+                  if (activeMonthFee.schoolIdFee > 0) MapEntry('School ID', activeMonthFee.schoolIdFee),
+                  if (activeMonthFee.tieBagBeltFee > 0) MapEntry('Tie, Bag, Belt', activeMonthFee.tieBagBeltFee),
+                  if (activeMonthFee.backDues > 0) MapEntry('Back Dues', activeMonthFee.backDues),
+                  if (activeMonthFee.transportFee > 0) MapEntry('Transport Fee', activeMonthFee.transportFee),
+                  if (activeMonthFee.otherFee > 0) MapEntry('Other Fee', activeMonthFee.otherFee),
+                  if (activeMonthFee.lateFine > 0) MapEntry('Late Fine', activeMonthFee.lateFine),
+                ];
+                if (items.isEmpty) return const SizedBox.shrink();
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Fee Particulars (${activeMonthFee.month})',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13.5,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          Text(
+                            'Total: ${AppUtils.formatCurrency(activeMonthFee.totalDue)}',
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 16),
+                      ...items.map(
+                        (e) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(e.key, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              Text(AppUtils.formatCurrency(e.value), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 4),
             Row(
               children: [
                 Container(

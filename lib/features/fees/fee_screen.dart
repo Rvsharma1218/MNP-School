@@ -58,7 +58,7 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
   int _fsDueDay = 10;
 
   static const Map<String, String> _feeFields = {
-    'admissionFee': 'Admission Fee',
+    'admissionFee': 'Registration Fee',
     'tuitionFee': 'Tuition Fee',
     'examinationFee': 'Examination Fee',
     'previousDue': 'Previous Dues',
@@ -254,7 +254,7 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
       ),
       FeeLineItem(
         key: 'admissionFee',
-        label: 'Admission Fee',
+        label: 'Registration Fee',
         amount: _v('admissionFee'),
       ),
       FeeLineItem(
@@ -304,26 +304,27 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
       ),
     ];
 
+    if (_v('tuitionFee') > 0) {
+      try {
+        final savedFs = await DatabaseService.instance.saveFeeStructure(
+          studentId: widget.studentId,
+          tuitionFee: _v('tuitionFee'),
+          transportFee: _v('transportFee'),
+          gameFee: _v('gameFee'),
+          dueDay: _fsDueDay,
+          finePerDay: 0,
+          startMonth: _monthKey,
+        );
+        FirestoreService.instance.syncFeeStructure(savedFs).catchError((_) => null);
+      } catch (_) {}
+    }
+
     final updated = await DatabaseService.instance.saveMonthlyFeeStructure(
       studentId: widget.studentId,
       month: _monthKey,
       tuitionFee: _v('tuitionFee'),
       additionalFees: additionalFees,
     );
-
-    if (_v('tuitionFee') > 0) {
-      DatabaseService.instance.saveFeeStructure(
-        studentId: widget.studentId,
-        tuitionFee: _v('tuitionFee'),
-        transportFee: _v('transportFee'),
-        gameFee: _v('gameFee'),
-        dueDay: _fsDueDay,
-        finePerDay: 0,
-        startMonth: _monthKey,
-      ).then((savedFs) {
-        FirestoreService.instance.syncFeeStructure(savedFs).catchError((_) => null);
-      }).catchError((_) => null);
-    }
 
     return updated;
   }
@@ -339,7 +340,9 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
       });
       _fillControllers(updated);
 
+      DatabaseService.instance.invalidateFeesCache();
       ref.invalidate(feeProvider(widget.studentId));
+      ref.invalidate(studentsProvider);
       ref.invalidate(dashboardStatsProvider);
 
       // Fire-and-forget: SQLite already saved above, Firestore is background sync.
@@ -411,7 +414,9 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
       });
       _fillControllers(updated);
 
+      DatabaseService.instance.invalidateFeesCache();
       ref.invalidate(feeProvider(widget.studentId));
+      ref.invalidate(studentsProvider);
       ref.invalidate(dashboardStatsProvider);
 
       FirestoreService.instance.syncMonthlyFee(updated).catchError((e) {
@@ -472,7 +477,9 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
 
       await _load();
 
+      DatabaseService.instance.invalidateFeesCache();
       ref.invalidate(feeProvider(widget.studentId));
+      ref.invalidate(studentsProvider);
       ref.invalidate(dashboardStatsProvider);
 
       _success('Due date updated.');
@@ -544,7 +551,9 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
       _paymentCtrl.clear();
       _remarksCtrl.clear();
 
+      DatabaseService.instance.invalidateFeesCache();
       ref.invalidate(feeProvider(widget.studentId));
+      ref.invalidate(studentsProvider);
       ref.invalidate(dashboardStatsProvider);
 
       // All Firestore syncs are fire-and-forget — SQLite is the primary store.

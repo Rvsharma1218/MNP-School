@@ -31,6 +31,10 @@ class DatabaseService {
   Map<String, FeeModel>? _cachedFeesMap;
   Map<String, int>? _cachedTodayAttendance;
 
+  void invalidateFeesCache() {
+    _cachedFeesMap = null;
+  }
+
   void clearMemoryCache() {
     _cachedStudents = null;
     _cachedResults = null;
@@ -2061,6 +2065,7 @@ CREATE TABLE monthly_fees (
   Future<void> updateFeeTotal(String studentId, double totalFees) async {
     final db = await database;
     await db.update('fees', {'totalFees': totalFees}, where: 'studentId = ?', whereArgs: [studentId]);
+    invalidateFeesCache();
   }
 
   /// Directly SETS (not increments) fee values — used by Excel/PDF import.
@@ -2114,6 +2119,7 @@ CREATE TABLE monthly_fees (
     final db = await database;
     await db.update('fees', {'dueDate': dueDate?.toIso8601String()},
         where: 'studentId = ?', whereArgs: [studentId]);
+    invalidateFeesCache();
   }
 
   /// Imports the 12 fee particulars from an Excel row into the actual
@@ -2150,7 +2156,7 @@ CREATE TABLE monthly_fees (
     if (!hasAnyParticular && paidAmount == null) return; // nothing to import for this row
 
     final additionalFees = <FeeLineItem>[
-      FeeLineItem(key: 'admissionFee', label: 'Admission Fee', amount: admissionFee ?? 0),
+      FeeLineItem(key: 'admissionFee', label: 'Registration Fee', amount: admissionFee ?? 0),
       FeeLineItem(key: 'examinationFee', label: 'Examination Fee', amount: examinationFee ?? 0),
       FeeLineItem(key: 'gameFee', label: 'Game Fee', amount: gameFee ?? 0),
       FeeLineItem(key: 'reAdmissionFee', label: 'Re-Admission Fee', amount: reAdmissionFee ?? 0),
@@ -2192,6 +2198,7 @@ CREATE TABLE monthly_fees (
       'UPDATE fees SET paidFees = paidFees + ?, lastPaidDate = ? WHERE studentId = ?',
       [payment.amount, payment.paymentDate.toIso8601String(), payment.studentId],
     );
+    invalidateFeesCache();
   }
 
   Future<double> getTotalCollected() async {
@@ -2456,6 +2463,7 @@ CREATE TABLE monthly_fees (
     );
     await db.insert('fee_structures', structure.toMap(),
         conflictAlgorithm: ConflictAlgorithm.replace);
+    invalidateFeesCache();
     return structure;
   }
 
@@ -2593,6 +2601,7 @@ CREATE TABLE monthly_fees (
       ..remove('status');
     await db.insert('monthly_fees', map,
         conflictAlgorithm: ConflictAlgorithm.replace);
+    invalidateFeesCache();
   }
 
   /// After a payment/fee update, carry the new remaining amount
@@ -2698,8 +2707,13 @@ CREATE TABLE monthly_fees (
       );
     }
 
-    unawaited(_propagatePreviousDueForward(studentId, month).catchError((_) {}));
-    unawaited(refreshLegacyFeeAggregate(studentId).catchError((_) {}));
+    try {
+      await _propagatePreviousDueForward(studentId, month);
+    } catch (_) {}
+    try {
+      await refreshLegacyFeeAggregate(studentId);
+    } catch (_) {}
+    invalidateFeesCache();
     return fee;
   }
 
@@ -3189,16 +3203,18 @@ CREATE TABLE monthly_fees (
     }
 
     final recurringTotal = (structure?.tuitionFee ?? 0.0) + (structure?.transportFee ?? 0.0) + (structure?.gameFee ?? 0.0);
+    final effectiveMonthFee = currMonthFee ?? (recurringTotal == 0 && sortedRows.isNotEmpty ? sortedRows.last : null);
 
-    if (currMonthFee != null || recurringTotal > 0) {
+    if (effectiveMonthFee != null || recurringTotal > 0) {
       double currentMonthDue = 0.0;
-      if (currMonthFee != null) {
+      if (effectiveMonthFee != null) {
+        final targetMonthKey = effectiveMonthFee.month;
         final currMonthPaid = paymentRows
-            .where((r) => r['monthKey'] == currentMonthKey || r['feeMonth'] == _formatMonthKey(currentMonthKey))
+            .where((r) => r['monthKey'] == targetMonthKey || r['feeMonth'] == _formatMonthKey(targetMonthKey))
             .fold<double>(0.0, (sum, r) => sum + ((r['amount'] as num?)?.toDouble() ?? 0.0));
-        final effPaid = currMonthPaid > currMonthFee.paidAmount ? currMonthPaid : currMonthFee.paidAmount;
-        currentMonthDue = (currMonthFee.totalDue - effPaid).clamp(0.0, double.infinity);
-        latestDueDate = currMonthFee.dueDate;
+        final effPaid = currMonthPaid > effectiveMonthFee.paidAmount ? currMonthPaid : effectiveMonthFee.paidAmount;
+        currentMonthDue = (effectiveMonthFee.totalDue - effPaid).clamp(0.0, double.infinity);
+        latestDueDate = effectiveMonthFee.dueDate;
       } else {
         final rollingDue = await getRollingPreviousDue(studentId, currentMonthKey);
         final currMonthPaid = paymentRows
@@ -3243,6 +3259,7 @@ CREATE TABLE monthly_fees (
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+    invalidateFeesCache();
 
     // Background sync to Firestore
     final feeModel = FeeModel(

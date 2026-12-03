@@ -358,6 +358,8 @@ class ImportService {
             ]),
 
             admissionFee: getDoubleField(row, [
+              'registration fee',
+              'registrationfee',
               'admission fee',
               'admissionfee',
             ]),

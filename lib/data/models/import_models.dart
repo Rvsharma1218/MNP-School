@@ -278,7 +278,7 @@ const kTemplateColumns = [
   TemplateColumn(header: 'Academic Session', example1: '2025-26', example2: '2026-27'),
   TemplateColumn(header: 'Status', example1: 'active', example2: 'active'),
   TemplateColumn(
-    header: 'Admission Fee',
+    header: 'Registration Fee',
     example1: '2500',
     example2: '2000',
   ),

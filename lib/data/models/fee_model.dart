@@ -491,7 +491,7 @@ class MonthlyFeeModel {
   List<FeeLineItem> get additionalFees => [
     FeeLineItem(
       key: 'admissionFee',
-      label: 'Admission Fee',
+      label: 'Registration Fee',
       amount: admissionFee,
     ),
     FeeLineItem(
@@ -790,7 +790,7 @@ class MonthlyFeeModel {
 
 /// Receipt ke additional fee fields.
 const List<String> schoolReceiptAdditionalFeeNames = [
-  'Admission Fee',
+  'Registration Fee',
   'Examination Fee',
   'Game Fee',
   'Re-Admission Fee',

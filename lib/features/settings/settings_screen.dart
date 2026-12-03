@@ -35,43 +35,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  Future<void> _optimizeStudentPhotos() async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => const Center(
-        child: Card(
-          child: Padding(
-            padding: EdgeInsets.all(20),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 16),
-                Text('Compressing student photos...'),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    final count = await DatabaseService.instance.optimizeExistingStudentPhotos(force: true);
-    if (mounted) {
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 4),
-          backgroundColor: Colors.green,
-          content: Text(count > 0
-              ? '✓ Successfully compressed $count student photo(s) to 20-30 KB!'
-              : '✓ All student photos are already optimized to 20-30 KB!'),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final settingsAsync = ref.watch(settingsProvider);
@@ -401,73 +364,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 10),
 
-          // Tools Actions
+          // Consolidated single menu option opening all Tools & Operations sections
           Container(
             decoration: BoxDecoration(
               color: isDark ? AppColors.darkCard : Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
             ),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFEEF2FF),
-                    child: Icon(Icons.school_outlined, color: Color(0xFF1F108E), size: 20),
-                  ),
-                  title: const Text('1-Click Class Promotion', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  subtitle: const Text('Promote whole batch/classes to next academic year', style: TextStyle(fontSize: 11.5)),
-                  trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.promoteStudents),
-                ),
-                const Divider(height: 1, indent: 64),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFF1F5F9),
-                    child: Icon(Icons.backup_outlined, color: Color(0xFF475569), size: 20),
-                  ),
-                  title: const Text('Backup & Cloud Export', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  subtitle: const Text('Export SQLite database & remote sync snapshots', style: TextStyle(fontSize: 11.5)),
-                  trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.backup),
-                ),
-                const Divider(height: 1, indent: 64),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFF0FDF4),
-                    child: Icon(Icons.share_rounded, color: Color(0xFF16A34A), size: 20),
-                  ),
-                  title: const Text('1-Click Share DB Backup', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  subtitle: const Text('Directly export & share SQLite .db on WhatsApp/Drive', style: TextStyle(fontSize: 11.5)),
-                  trailing: const Icon(Icons.send_rounded, color: Color(0xFF16A34A), size: 18),
-                  onTap: () async {
-                    try {
-                      final path = await DatabaseService.instance.exportDatabase();
-                      await Share.shareXFiles(
-                        [XFile(path)],
-                        subject: 'School Database SQLite Backup',
-                        text: 'School Management Database Backup (.db)',
-                      );
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Backup export error: $e')),
-                        );
-                      }
-                    }
-                  },
-                ),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFF0FDF4),
-                    child: Icon(Icons.photo_size_select_actual_outlined, color: Colors.green, size: 20),
-                  ),
-                  title: const Text('Optimize Student Photos', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  subtitle: const Text('Compress all past student DPs to 20-30 KB', style: TextStyle(fontSize: 11.5)),
-                  trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
-                  onTap: _optimizeStudentPhotos,
-                ),
-              ],
+            child: _buildMenuTile(
+              context: context,
+              title: 'Tools & Operations',
+              subtitle: 'Class promotion, backup export, WhatsApp DB share & photo optimizer',
+              icon: Icons.build_circle_outlined,
+              iconColor: const Color(0xFF1F108E),
+              iconBg: const Color(0xFFEEF2FF),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ToolsAndOperationsSettingsScreen()),
+              ),
             ),
           ),
 
@@ -2807,6 +2721,144 @@ class HelpSupportSettingsScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+// ============================================================================
+// SUB-PAGE 9: Tools & Operations (All System Tools in One Screen)
+// ============================================================================
+class ToolsAndOperationsSettingsScreen extends StatefulWidget {
+  const ToolsAndOperationsSettingsScreen({super.key});
+
+  @override
+  State<ToolsAndOperationsSettingsScreen> createState() => _ToolsAndOperationsSettingsScreenState();
+}
+
+class _ToolsAndOperationsSettingsScreenState extends State<ToolsAndOperationsSettingsScreen> {
+  Future<void> _optimizeStudentPhotos() async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(width: 16),
+                Text('Compressing student photos...'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final count = await DatabaseService.instance.optimizeExistingStudentPhotos(force: true);
+    if (mounted) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 4),
+          backgroundColor: Colors.green,
+          content: Text(count > 0
+              ? '✓ Successfully compressed $count student photo(s) to 20-30 KB!'
+              : '✓ All student photos are already optimized to 20-30 KB!'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: cs.surface,
+      appBar: AppBar(
+        title: const Text('Tools & Operations'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkCard : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFEEF2FF),
+                    child: Icon(Icons.school_outlined, color: Color(0xFF1F108E), size: 20),
+                  ),
+                  title: const Text('1-Click Class Promotion', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  subtitle: const Text('Promote whole batch/classes to next academic year', style: TextStyle(fontSize: 11.5)),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.promoteStudents),
+                ),
+                const Divider(height: 1, indent: 64),
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFF1F5F9),
+                    child: Icon(Icons.backup_outlined, color: Color(0xFF475569), size: 20),
+                  ),
+                  title: const Text('Backup & Cloud Export', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  subtitle: const Text('Export SQLite database & remote sync snapshots', style: TextStyle(fontSize: 11.5)),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.backup),
+                ),
+                const Divider(height: 1, indent: 64),
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFF0FDF4),
+                    child: Icon(Icons.share_rounded, color: Color(0xFF16A34A), size: 20),
+                  ),
+                  title: const Text('1-Click Share DB Backup', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  subtitle: const Text('Directly export & share SQLite .db on WhatsApp/Drive', style: TextStyle(fontSize: 11.5)),
+                  trailing: const Icon(Icons.send_rounded, color: Color(0xFF16A34A), size: 18),
+                  onTap: () async {
+                    try {
+                      final path = await DatabaseService.instance.exportDatabase();
+                      await Share.shareXFiles(
+                        [XFile(path)],
+                        subject: 'School Database SQLite Backup',
+                        text: 'School Management Database Backup (.db)',
+                      );
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Backup export error: $e')),
+                        );
+                      }
+                    }
+                  },
+                ),
+                const Divider(height: 1, indent: 64),
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFF0FDF4),
+                    child: Icon(Icons.photo_size_select_actual_outlined, color: Colors.green, size: 20),
+                  ),
+                  title: const Text('Optimize Student Photos', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  subtitle: const Text('Compress all past student DPs to 20-30 KB', style: TextStyle(fontSize: 11.5)),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                  onTap: _optimizeStudentPhotos,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
