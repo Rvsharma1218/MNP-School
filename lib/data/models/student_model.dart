@@ -1,4 +1,55 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
+class StudentDocumentModel {
+  final String id;
+  final String name;
+  final String photoPath;
+  final String addedAt;
+
+  const StudentDocumentModel({
+    required this.id,
+    required this.name,
+    required this.photoPath,
+    this.addedAt = '',
+  });
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'photoPath': photoPath,
+        'photoUrl': photoPath,
+        if (addedAt.isNotEmpty) 'addedAt': addedAt,
+      };
+
+  factory StudentDocumentModel.fromMap(Map<String, dynamic> map) {
+    final photo = (map['photoPath'] ?? map['photoUrl'] ?? map['url'] ?? '').toString().trim();
+    return StudentDocumentModel(
+      id: (map['id'] ?? '').toString().trim(),
+      name: (map['name'] ?? map['title'] ?? 'Document').toString().trim(),
+      photoPath: photo,
+      addedAt: (map['addedAt'] ?? '').toString().trim(),
+    );
+  }
+
+  static List<StudentDocumentModel> parseList(dynamic raw) {
+    if (raw == null) return const [];
+    List<dynamic> list = const [];
+    if (raw is List) {
+      list = raw;
+    } else if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) list = decoded;
+      } catch (_) {}
+    }
+    return list
+        .whereType<Map>()
+        .map((m) => StudentDocumentModel.fromMap(Map<String, dynamic>.from(m)))
+        .where((d) => d.name.isNotEmpty && d.photoPath.isNotEmpty)
+        .toList();
+  }
+}
 
 class StudentModel {
   final String id;
@@ -16,6 +67,7 @@ class StudentModel {
   final String? photoPath;
   final String? aadhaarNumber; // Document ID / Aadhaar Number
   final String? aadhaarDocPath; // Aadhaar card photo / document image
+  final List<StudentDocumentModel> customDocuments;
   final String studentType; // 'school' | 'computer'
 
   // School fields
@@ -63,6 +115,7 @@ class StudentModel {
     this.photoPath,
     this.aadhaarNumber,
     this.aadhaarDocPath,
+    this.customDocuments = const [],
     required this.studentType,
     this.className,
     this.section,
@@ -106,6 +159,7 @@ class StudentModel {
       'aadhaarDocPath': aadhaarDocPath,
       'aadhaarDocUrl': aadhaarDocPath,
       'aadhaarCardUrl': aadhaarDocPath,
+      'customDocuments': jsonEncode(customDocuments.map((d) => d.toMap()).toList()),
       'studentType': studentType,
       'className': className,
       'section': section,
@@ -149,6 +203,7 @@ class StudentModel {
       'aadhaarDocPath': aadhaarDocPath,
       'aadhaarDocUrl': aadhaarDocPath,
       'aadhaarCardUrl': aadhaarDocPath,
+      'customDocuments': jsonEncode(customDocuments.map((d) => d.toMap()).toList()),
       'studentType': studentType,
       if (className != null) 'className': className,
       if (section != null) 'section': section,
@@ -183,6 +238,7 @@ class StudentModel {
     map['aadhaarDocPath'] = aadhaarDocPath ?? '';
     map['aadhaarDocUrl'] = aadhaarDocPath ?? '';
     map['aadhaarCardUrl'] = aadhaarDocPath ?? '';
+    map['customDocuments'] = customDocuments.map((d) => d.toMap()).toList();
     if (feeStructure != null) map['feeStructure'] = feeStructure;
     if (monthlyParticulars != null) map['monthlyParticulars'] = monthlyParticulars;
     return map;
@@ -263,6 +319,7 @@ class StudentModel {
       photoPath: resolvedPhoto,
       aadhaarNumber: resolvedAadhaar,
       aadhaarDocPath: resolvedAadhaarDoc,
+      customDocuments: StudentDocumentModel.parseList(map['customDocuments']),
       studentType: map['studentType']?.toString() ?? 'school',
       className: map['className']?.toString(),
       section: map['section']?.toString(),
@@ -308,6 +365,7 @@ class StudentModel {
     String? aadhaarNumber,
     String? aadhaarDocPath,
     bool clearAadhaarDoc = false,
+    List<StudentDocumentModel>? customDocuments,
     String? studentType,
     String? className,
     String? section,
@@ -347,6 +405,7 @@ class StudentModel {
       photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
       aadhaarNumber: aadhaarNumber ?? this.aadhaarNumber,
       aadhaarDocPath: clearAadhaarDoc ? null : (aadhaarDocPath ?? this.aadhaarDocPath),
+      customDocuments: customDocuments ?? this.customDocuments,
       studentType: studentType ?? this.studentType,
       className: className ?? this.className,
       section: section ?? this.section,

@@ -342,6 +342,7 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
 
       DatabaseService.instance.invalidateFeesCache();
       ref.invalidate(feeProvider(widget.studentId));
+      ref.invalidate(monthlyFeesProvider(widget.studentId));
       ref.invalidate(studentsProvider);
       ref.invalidate(dashboardStatsProvider);
 
@@ -416,6 +417,7 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
 
       DatabaseService.instance.invalidateFeesCache();
       ref.invalidate(feeProvider(widget.studentId));
+      ref.invalidate(monthlyFeesProvider(widget.studentId));
       ref.invalidate(studentsProvider);
       ref.invalidate(dashboardStatsProvider);
 
@@ -479,6 +481,7 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
 
       DatabaseService.instance.invalidateFeesCache();
       ref.invalidate(feeProvider(widget.studentId));
+      ref.invalidate(monthlyFeesProvider(widget.studentId));
       ref.invalidate(studentsProvider);
       ref.invalidate(dashboardStatsProvider);
 
@@ -553,6 +556,7 @@ class _FeeScreenState extends ConsumerState<FeeScreen> {
 
       DatabaseService.instance.invalidateFeesCache();
       ref.invalidate(feeProvider(widget.studentId));
+      ref.invalidate(monthlyFeesProvider(widget.studentId));
       ref.invalidate(studentsProvider);
       ref.invalidate(dashboardStatsProvider);
 

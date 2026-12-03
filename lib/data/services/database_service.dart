@@ -401,6 +401,7 @@ class DatabaseService {
       aadhaarDocPath TEXT,
       aadhaarDocUrl TEXT,
       aadhaarCardUrl TEXT,
+      customDocuments TEXT,
       studentType TEXT NOT NULL,
       className TEXT,
       section TEXT,
@@ -932,6 +933,7 @@ CREATE TABLE monthly_fees (
       'aadhaarDocPath TEXT',
       'aadhaarDocUrl TEXT',
       'aadhaarCardUrl TEXT',
+      'customDocuments TEXT',
       'createdBy TEXT',
     ]) {
       try {

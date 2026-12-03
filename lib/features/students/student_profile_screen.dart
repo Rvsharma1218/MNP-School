@@ -1,4 +1,5 @@
 import '../../widgets/student_photo_picker.dart';
+import '../../widgets/student_documents_editor.dart';
 import '../results/result_screen.dart';
 import '../results/screens/student_mark_entry_screen.dart';
 import '../results/screens/student_result_detail_screen.dart';
@@ -14,6 +15,7 @@ import '../../data/models/fee_model.dart';
 import '../../data/models/student_model.dart';
 import '../../data/models/settings_model.dart';
 import '../../data/models/result_model.dart';
+import '../../data/models/attendance_model.dart';
 import '../../data/models/exam_model.dart';
 import '../../data/services/database_service.dart';
 import '../../data/services/providers.dart';
@@ -250,6 +252,11 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen>
             floating: false,
             backgroundColor: AppColors.primary,
             actions: [
+              IconButton(
+                icon: const Icon(Icons.picture_as_pdf_outlined, color: Colors.white),
+                tooltip: 'Download Admission Profile PDF',
+                onPressed: () => _openAdmissionProfilePdf(context, student),
+              ),
               if (canEdit)
                 IconButton(
                   icon: const Icon(Icons.edit_outlined, color: Colors.white),
@@ -445,7 +452,15 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen>
         body: TabBarView(
           controller: _tabController,
           children: [
-            _InfoTab(student: student),
+            _InfoTab(
+              student: student,
+              onDownloadProfilePdf: () => _openAdmissionProfilePdf(context, student),
+              onStudentUpdated: (updated) {
+                if (mounted) {
+                  setState(() => _localStudent = updated);
+                }
+              },
+            ),
             if (canSeeFees) _FeesTab(student: student),
             _AttendanceTab(student: student),
             _ResultsTab(studentId: student.id),
@@ -548,22 +563,96 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen>
       builder: (ctx) => _FullReportModal(student: student, ref: ref),
     );
   }
+
+  Future<void> _openAdmissionProfilePdf(BuildContext context, StudentModel student) async {
+    try {
+      final results = await Future.wait([
+        DatabaseService.instance.getFeeByStudentId(student.id),
+        DatabaseService.instance.getAttendanceByStudentId(student.id),
+        DatabaseService.instance.getResultsByStudentId(student.id),
+        DatabaseService.instance.getSettings(),
+      ]);
+      final fee = results[0] as FeeModel?;
+      final attList = results[1] as List<AttendanceModel>;
+      final stuResults = results[2] as List<ResultModel>;
+      final settings = results[3] as SettingsModel;
+
+      final attMap = <String, dynamic>{};
+      for (final a in attList) {
+        final key = '${a.date.year}-${a.date.month.toString().padLeft(2, '0')}-${a.date.day.toString().padLeft(2, '0')}';
+        attMap[key] = a.status;
+      }
+
+      final pdf = await StudentFullReportService.instance.generateAdmissionProfileDocument(
+        student: student,
+        settings: settings,
+        fee: fee,
+        attendance: attMap,
+        results: stuResults,
+      );
+      final bytes = await pdf.save();
+      if (!context.mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PdfViewScreen(
+            title: 'Admission Profile - ${student.name}',
+            pdfBytes: bytes,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not generate profile PDF: $e'), backgroundColor: AppColors.error),
+      );
+    }
+  }
 }
 
-class _InfoTab extends StatelessWidget {
+class _InfoTab extends ConsumerWidget {
   final StudentModel student;
-  const _InfoTab({required this.student});
+  final VoidCallback? onDownloadProfilePdf;
+  final ValueChanged<StudentModel>? onStudentUpdated;
+  const _InfoTab({required this.student, this.onDownloadProfilePdf, this.onStudentUpdated});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (onDownloadProfilePdf != null) ...[
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: onDownloadProfilePdf,
+              icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+              label: const Text('Download Admission Profile PDF (with Photo & Docs)'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         _buildInfoCard(context, 'Personal Details', [
           _buildRow(context, Icons.badge_outlined, 'Student ID', student.studentId),
           _buildRow(context, Icons.numbers, 'Admission No.', student.admissionNumber),
           _buildRow(context, Icons.credit_card_outlined, 'Aadhaar / Document ID', student.aadhaarNumber ?? '—'),
           _buildAadhaarCard(context, student),
+          const SizedBox(height: 8),
+          StudentDocumentsEditor(
+            documents: student.customDocuments,
+            onPreview: (doc) => _showFullImage(context, doc.photoPath, doc.name),
+            onChanged: (nextDocs) async {
+              final updated = student.copyWith(customDocuments: nextDocs);
+              await ref.read(studentsProvider.notifier).updateStudent(updated);
+              onStudentUpdated?.call(updated);
+            },
+          ),
+          const SizedBox(height: 6),
           _buildRow(context, Icons.person_outline, "Father's Name", student.fatherName),
           if (student.motherName != null)
             _buildRow(context, Icons.person_outline, "Mother's Name", student.motherName!),
@@ -806,7 +895,7 @@ class _InfoTab extends StatelessWidget {
   }
 }
 
-class _FeesTab extends ConsumerWidget {
+class _FeesTab extends ConsumerStatefulWidget {
   final StudentModel student;
 
   const _FeesTab({
@@ -814,9 +903,20 @@ class _FeesTab extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_FeesTab> createState() => _FeesTabState();
+}
+
+class _FeesTabState extends ConsumerState<_FeesTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final student = widget.student;
     final studentId = student.id;
     final feeAsync = ref.watch(feeProvider(studentId));
+    final monthlyList = ref.watch(monthlyFeesProvider(studentId)).valueOrNull ?? const <MonthlyFeeModel>[];
 
     return feeAsync.when(
       skipLoadingOnReload: true,
@@ -899,6 +999,7 @@ class _FeesTab extends ConsumerWidget {
                       );
                       DatabaseService.instance.invalidateFeesCache();
                       ref.invalidate(feeProvider(studentId));
+                      ref.invalidate(monthlyFeesProvider(studentId));
                       ref.invalidate(studentsProvider);
                       ref.invalidate(dashboardStatsProvider);
                     },
@@ -938,80 +1039,79 @@ class _FeesTab extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            FutureBuilder<List<MonthlyFeeModel>>(
-              future: DatabaseService.instance.getMonthlyFees(studentId),
-              builder: (context, snap) {
-                final list = snap.data ?? const <MonthlyFeeModel>[];
-                if (list.isEmpty) return const SizedBox.shrink();
-                final now = DateTime.now();
-                final currKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
-                final activeMonthFee = list.cast<MonthlyFeeModel?>().firstWhere(
-                      (m) => m?.month == currKey,
-                      orElse: () => list.first,
-                    );
-                if (activeMonthFee == null) return const SizedBox.shrink();
-                final items = <MapEntry<String, double>>[
-                  if (activeMonthFee.admissionFee > 0) MapEntry('Registration Fee', activeMonthFee.admissionFee),
-                  if (activeMonthFee.tuitionFee > 0) MapEntry('Tuition Fee', activeMonthFee.tuitionFee),
-                  if (activeMonthFee.examinationFee > 0) MapEntry('Examination Fee', activeMonthFee.examinationFee),
-                  if (activeMonthFee.previousDue > 0) MapEntry('Previous Dues', activeMonthFee.previousDue),
-                  if (activeMonthFee.gameFee > 0) MapEntry('Game Fee', activeMonthFee.gameFee),
-                  if (activeMonthFee.reAdmissionFee > 0) MapEntry('Re-Admission Fee', activeMonthFee.reAdmissionFee),
-                  if (activeMonthFee.developmentFee > 0) MapEntry('Development Fee', activeMonthFee.developmentFee),
-                  if (activeMonthFee.schoolIdFee > 0) MapEntry('School ID', activeMonthFee.schoolIdFee),
-                  if (activeMonthFee.tieBagBeltFee > 0) MapEntry('Tie, Bag, Belt', activeMonthFee.tieBagBeltFee),
-                  if (activeMonthFee.backDues > 0) MapEntry('Back Dues', activeMonthFee.backDues),
-                  if (activeMonthFee.transportFee > 0) MapEntry('Transport Fee', activeMonthFee.transportFee),
-                  if (activeMonthFee.otherFee > 0) MapEntry('Other Fee', activeMonthFee.otherFee),
-                  if (activeMonthFee.lateFine > 0) MapEntry('Late Fine', activeMonthFee.lateFine),
-                ];
-                if (items.isEmpty) return const SizedBox.shrink();
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Fee Particulars (${activeMonthFee.month})',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13.5,
-                              color: AppColors.primary,
+            if (monthlyList.isNotEmpty)
+              Builder(
+                builder: (context) {
+                  final list = monthlyList;
+                  final now = DateTime.now();
+                  final currKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+                  final activeMonthFee = list.cast<MonthlyFeeModel?>().firstWhere(
+                        (m) => m?.month == currKey,
+                        orElse: () => list.first,
+                      );
+                  if (activeMonthFee == null) return const SizedBox.shrink();
+                  final items = <MapEntry<String, double>>[
+                    if (activeMonthFee.admissionFee > 0) MapEntry('Registration Fee', activeMonthFee.admissionFee),
+                    if (activeMonthFee.tuitionFee > 0) MapEntry('Tuition Fee', activeMonthFee.tuitionFee),
+                    if (activeMonthFee.examinationFee > 0) MapEntry('Examination Fee', activeMonthFee.examinationFee),
+                    if (activeMonthFee.previousDue > 0) MapEntry('Previous Dues', activeMonthFee.previousDue),
+                    if (activeMonthFee.gameFee > 0) MapEntry('Game Fee', activeMonthFee.gameFee),
+                    if (activeMonthFee.reAdmissionFee > 0) MapEntry('Re-Admission Fee', activeMonthFee.reAdmissionFee),
+                    if (activeMonthFee.developmentFee > 0) MapEntry('Development Fee', activeMonthFee.developmentFee),
+                    if (activeMonthFee.schoolIdFee > 0) MapEntry('School ID', activeMonthFee.schoolIdFee),
+                    if (activeMonthFee.tieBagBeltFee > 0) MapEntry('Tie, Bag, Belt', activeMonthFee.tieBagBeltFee),
+                    if (activeMonthFee.backDues > 0) MapEntry('Back Dues', activeMonthFee.backDues),
+                    if (activeMonthFee.transportFee > 0) MapEntry('Transport Fee', activeMonthFee.transportFee),
+                    if (activeMonthFee.otherFee > 0) MapEntry('Other Fee', activeMonthFee.otherFee),
+                    if (activeMonthFee.lateFine > 0) MapEntry('Late Fine', activeMonthFee.lateFine),
+                  ];
+                  if (items.isEmpty) return const SizedBox.shrink();
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Fee Particulars (${activeMonthFee.month})',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            Text(
+                              'Total: ${AppUtils.formatCurrency(activeMonthFee.totalDue)}',
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 16),
+                        ...items.map(
+                          (e) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(e.key, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                Text(AppUtils.formatCurrency(e.value), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                              ],
                             ),
                           ),
-                          Text(
-                            'Total: ${AppUtils.formatCurrency(activeMonthFee.totalDue)}',
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 16),
-                      ...items.map(
-                        (e) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(e.key, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                              Text(AppUtils.formatCurrency(e.value), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
-                            ],
-                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             const SizedBox(height: 4),
             Row(
               children: [

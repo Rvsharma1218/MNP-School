@@ -190,6 +190,16 @@ class FirestoreService {
     return _payments!.snapshots();
   }
 
+  Stream<QuerySnapshot>? watchFeesSnapshot() {
+    if (!_enabled || _fees == null) return null;
+    return _fees!.snapshots();
+  }
+
+  Stream<QuerySnapshot>? watchStudentFeesSnapshot() {
+    if (!_enabled || _studentFees == null) return null;
+    return _studentFees!.snapshots();
+  }
+
   Stream<List<StudentModel>>? watchStudents() {
     if (!_enabled || _students == null) return null;
     return _students!.snapshots().map(

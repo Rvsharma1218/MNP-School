@@ -7,6 +7,7 @@ import '../../data/services/database_service.dart';
 import '../../data/services/providers.dart';
 import '../../data/services/session_service.dart';
 import '../../widgets/student_photo_picker.dart';
+import '../../widgets/student_documents_editor.dart';
 import 'student_profile_screen.dart';
 
 class AddStudentScreen extends ConsumerStatefulWidget {
@@ -46,6 +47,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
   DateTime _admissionDate = DateTime.now();
   String? _photoPath;
   String? _aadhaarDocPath;
+  List<StudentDocumentModel> _customDocuments = [];
   bool _saving = false;
   bool _checkingAdmNo = false;
   bool _admNoExists = false;
@@ -311,6 +313,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
         photoPath: _photoPath,
         aadhaarNumber: _aadhaarCtrl.text.trim().isEmpty ? null : _aadhaarCtrl.text.trim(),
         aadhaarDocPath: _aadhaarDocPath,
+        customDocuments: _customDocuments,
         studentType: _studentType,
         className: _studentType == 'school' ? _selectedClass : null,
         section: _studentType == 'school' ? _selectedSection : null,
@@ -556,6 +559,11 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                   inputType: TextInputType.number),
               const SizedBox(height: 14),
               _buildAadhaarDocPicker(),
+              const SizedBox(height: 14),
+              StudentDocumentsEditor(
+                documents: _customDocuments,
+                onChanged: (docs) => setState(() => _customDocuments = docs),
+              ),
               const SizedBox(height: 14),
               _buildTextField(_dobCtrl, 'Date of Birth', icon: Icons.cake,
                   readOnly: true,

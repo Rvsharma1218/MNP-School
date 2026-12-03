@@ -247,6 +247,10 @@ final feeProvider = StateNotifierProvider.family<FeeNotifier, AsyncValue<FeeMode
   return FeeNotifier(ref, studentId);
 });
 
+final monthlyFeesProvider = FutureProvider.family<List<MonthlyFeeModel>, String>((ref, studentId) {
+  return DatabaseService.instance.getMonthlyFees(studentId);
+});
+
 class FeeNotifier extends StateNotifier<AsyncValue<FeeModel?>> {
   final Ref _ref;
   final String studentId;
@@ -930,33 +934,44 @@ final firestoreRealtimeSyncProvider = Provider<void>((ref) {
         }));
       }
 
-      // ── Fees stream (legacy aggregate fees table) ───────────────────────
-      final feesStream = FirestoreService.instance.watchFees();
-      if (feesStream != null) {
-        dataSubs.add(feesStream.listen((remoteFees) async {
-          for (final entry in remoteFees.entries) {
-            await DatabaseService.instance.upsertFeeFromRemote(entry.key, entry.value);
-          }
-          triggerSyncSettled(stats: true);
-          for (final id in remoteFees.keys) {
+      void refreshStudentFeeProviders(Iterable<String> ids) {
+        DatabaseService.instance.invalidateFeesCache();
+        final unique = ids.where((id) => id.isNotEmpty).toSet();
+        for (final id in unique) {
+          if (ref.exists(feeProvider(id))) {
             ref.invalidate(feeProvider(id));
           }
-        }, onError: (e) => debugPrint('[FirestoreSync] fees error: $e')));
+          if (ref.exists(monthlyFeesProvider(id))) {
+            ref.invalidate(monthlyFeesProvider(id));
+          }
+        }
       }
 
-      // ── Student Fees stream (schools/{schoolId}/studentFees) ────────────
-      final studentFeesStream = FirestoreService.instance.watchStudentFees();
-      if (studentFeesStream != null) {
-        dataSubs.add(studentFeesStream.listen((remoteFees) async {
-          for (final entry in remoteFees.entries) {
-            await DatabaseService.instance.upsertFeeFromRemote(entry.key, entry.value);
+      void attachDeltaFeeStream(Stream<QuerySnapshot>? stream, String label) {
+        if (stream == null) return;
+        bool isInitial = true;
+        dataSubs.add(stream.listen((snap) async {
+          final changes = snap.docChanges;
+          if (changes.isEmpty && !isInitial) return;
+          final targetDocs = isInitial ? snap.docs : changes.where((c) => c.type != DocumentChangeType.removed).map((c) => c.doc);
+          isInitial = false;
+          final affected = <String>{};
+          for (final d in targetDocs) {
+            final raw = d.data();
+            if (raw is! Map) continue;
+            await DatabaseService.instance.upsertFeeFromRemote(d.id, Map<String, dynamic>.from(raw));
+            affected.add(d.id);
           }
-          triggerSyncSettled(stats: true);
-          for (final id in remoteFees.keys) {
-            ref.invalidate(feeProvider(id));
+          if (affected.isNotEmpty) {
+            triggerSyncSettled(stats: true);
+            refreshStudentFeeProviders(affected);
           }
-        }, onError: (e) => debugPrint('[FirestoreSync] studentFees error: $e')));
+        }, onError: (e) => debugPrint('[FirestoreSync] $label error: $e')));
       }
+
+      // ── Fees & Student Fees delta streams ───────────────────────────────
+      attachDeltaFeeStream(FirestoreService.instance.watchFeesSnapshot(), 'fees');
+      attachDeltaFeeStream(FirestoreService.instance.watchStudentFeesSnapshot(), 'studentFees');
 
       // ── Results stream (schools/{schoolId}/results) ─────────────────────
       final resultsStream = FirestoreService.instance.watchResults();
@@ -976,40 +991,30 @@ final firestoreRealtimeSyncProvider = Provider<void>((ref) {
           final changes = snap.docChanges;
           if (changes.isEmpty && !isInitialMonthlyFees) return;
 
-          if (isInitialMonthlyFees) {
-            isInitialMonthlyFees = false;
-            final affected = <String>{};
-            for (final d in snap.docs) {
-              final raw = d.data();
-              if (raw is! Map) continue;
-              final data = Map<String, dynamic>.from(raw);
-              final sId = data['studentId']?.toString() ?? '';
-              if (sId.isNotEmpty) {
-                await DatabaseService.instance.upsertMonthlyFeeFromRemote(sId, data);
-                affected.add(sId);
-              }
+          final targetDocs = isInitialMonthlyFees
+              ? snap.docs
+              : changes.where((c) => c.type != DocumentChangeType.removed).map((c) => c.doc);
+          final wasInitial = isInitialMonthlyFees;
+          isInitialMonthlyFees = false;
+
+          final affected = <String>{};
+          for (final d in targetDocs) {
+            final raw = d.data();
+            if (raw is! Map) continue;
+            final data = Map<String, dynamic>.from(raw);
+            final sId = data['studentId']?.toString() ?? '';
+            if (sId.isNotEmpty) {
+              await DatabaseService.instance.upsertMonthlyFeeFromRemote(sId, data);
+              affected.add(sId);
             }
-            triggerSyncSettled(stats: true);
-            for (final id in affected) {
-              ref.invalidate(feeProvider(id));
+          }
+          if (affected.isNotEmpty) {
+            if (wasInitial) {
+              triggerSyncSettled(stats: true);
+            } else {
+              ref.invalidate(dashboardStatsProvider);
             }
-          } else {
-            // Delta update: only update affected students
-            final affected = <String>{};
-            for (final change in changes) {
-              final raw = change.doc.data();
-              if (raw is! Map) continue;
-              final data = Map<String, dynamic>.from(raw);
-              final sId = data['studentId']?.toString() ?? '';
-              if (sId.isNotEmpty) {
-                await DatabaseService.instance.upsertMonthlyFeeFromRemote(sId, data);
-                affected.add(sId);
-              }
-            }
-            for (final id in affected) {
-              ref.invalidate(feeProvider(id));
-            }
-            ref.invalidate(dashboardStatsProvider);
+            refreshStudentFeeProviders(affected);
           }
         }, onError: (e) => debugPrint('[FirestoreSync] monthly_fees error: $e')));
       }
@@ -1036,10 +1041,7 @@ final firestoreRealtimeSyncProvider = Provider<void>((ref) {
             }).toList();
             await DatabaseService.instance.bulkUpsertPaymentsFromRemote(payments);
             triggerSyncSettled(stats: true);
-            final ids = payments.map((p) => p.studentId).toSet();
-            for (final id in ids) {
-              ref.invalidate(feeProvider(id));
-            }
+            refreshStudentFeeProviders(payments.map((p) => p.studentId));
           } else {
             // Delta update: only upsert newly added or modified payments
             final affectedIds = <String>{};
@@ -1060,10 +1062,10 @@ final firestoreRealtimeSyncProvider = Provider<void>((ref) {
                 }
               }
             }
-            for (final id in affectedIds) {
-              ref.invalidate(feeProvider(id));
+            if (affectedIds.isNotEmpty) {
+              refreshStudentFeeProviders(affectedIds);
+              ref.invalidate(dashboardStatsProvider);
             }
-            ref.invalidate(dashboardStatsProvider);
           }
         }, onError: (e) => debugPrint('[FirestoreSync] payments error: $e')));
       }

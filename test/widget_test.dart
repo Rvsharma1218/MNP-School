@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mnp_school/data/models/fee_model.dart';
 import 'package:mnp_school/data/models/result_model.dart';
+import 'package:mnp_school/data/models/student_model.dart';
 
 void main() {
   group('FeeModel Tests', () {
@@ -104,6 +105,34 @@ void main() {
       };
       final res = ResultModel.fromMap(map);
       expect(res.isDetailedMode, isTrue);
+    });
+  });
+
+  group('StudentDocumentModel Tests', () {
+    test('parses customDocuments from Firestore List and SQLite JSON string', () {
+      final firestoreStu = StudentModel.fromMap({
+        'id': 'stu_1',
+        'admissionNumber': 'ADM-1',
+        'studentId': 'STU1',
+        'name': 'Aarav',
+        'fatherName': 'Ramesh',
+        'mobile': '9999999999',
+        'gender': 'Male',
+        'address': 'Village',
+        'studentType': 'school',
+        'customDocuments': [
+          {'id': 'd1', 'name': 'Birth Certificate', 'photoPath': 'https://example.com/bc.jpg'},
+          {'id': 'd2', 'name': 'Transfer Certificate', 'photoPath': 'data:image/jpeg;base64,abc'},
+        ],
+      });
+      expect(firestoreStu.customDocuments.length, 2);
+      expect(firestoreStu.customDocuments[0].name, 'Birth Certificate');
+      expect(firestoreStu.customDocuments[1].name, 'Transfer Certificate');
+
+      final sqliteMap = firestoreStu.toDbMap();
+      final decodedStu = StudentModel.fromMap(sqliteMap);
+      expect(decodedStu.customDocuments.length, 2);
+      expect(decodedStu.customDocuments[0].photoPath, 'https://example.com/bc.jpg');
     });
   });
 }

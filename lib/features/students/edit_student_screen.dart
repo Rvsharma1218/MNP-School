@@ -8,6 +8,7 @@ import '../../data/services/database_service.dart';
 import '../../data/services/providers.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/student_photo_picker.dart';
+import '../../widgets/student_documents_editor.dart';
 
 class EditStudentScreen extends ConsumerStatefulWidget {
   final String studentId;
@@ -51,6 +52,7 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
   DateTime _admissionDate = DateTime.now();
   String? _photoPath;
   String? _aadhaarDocPath;
+  List<StudentDocumentModel> _customDocuments = [];
 
   final _courses = SettingsModel.defaultCourses;
   final _classes = SettingsModel.defaultClasses;
@@ -103,6 +105,7 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
         _admissionDate = s.admissionDate;
         _photoPath = s.photoPath;
         _aadhaarDocPath = s.aadhaarDocPath;
+        _customDocuments = [...s.customDocuments];
         _dobCtrl.text = _fmt(s.dob);
         _admissionDateCtrl.text = _fmt(s.admissionDate);
         _loading = false;
@@ -167,6 +170,7 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
         aadhaarNumber: _aadhaarCtrl.text.trim().isEmpty ? null : _aadhaarCtrl.text.trim(),
         aadhaarDocPath: _aadhaarDocPath,
         clearAadhaarDoc: _aadhaarDocPath == null || _aadhaarDocPath!.trim().isEmpty,
+        customDocuments: _customDocuments,
         dob: _dob,
         admissionDate: _admissionDate,
         status: _status,
@@ -299,6 +303,11 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
                 inputType: TextInputType.number),
             const SizedBox(height: 14),
             _buildAadhaarDocPicker(),
+            const SizedBox(height: 14),
+            StudentDocumentsEditor(
+              documents: _customDocuments,
+              onChanged: (docs) => setState(() => _customDocuments = docs),
+            ),
             const SizedBox(height: 14),
 
             // Status

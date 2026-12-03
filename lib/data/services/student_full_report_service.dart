@@ -455,6 +455,450 @@ class StudentFullReportService {
     return doc;
   }
 
+  // ─── Student Profile & Admission Details PDF (with Photo & Documents) ──────
+  Future<pw.Document> generateAdmissionProfileDocument({
+    required StudentModel student,
+    required SettingsModel settings,
+    FeeModel? fee,
+    Map<String, dynamic>? attendance,
+    List<ResultModel>? results,
+  }) async {
+    final ttf = await PdfGoogleFonts.notoSansRegular();
+    final ttfBold = await PdfGoogleFonts.notoSansBold();
+
+    final logoBytes = await AppUtils.loadAppImageBytes(settings.logoPath);
+    final logoImage = logoBytes != null ? pw.MemoryImage(logoBytes) : null;
+
+    final sigBytes = await AppUtils.loadAppImageBytes(settings.principalSignature);
+    final sigImage = sigBytes != null ? pw.MemoryImage(sigBytes) : null;
+
+    final stampBytes = await AppUtils.loadAppImageBytes(settings.schoolStamp);
+    final stampImage = stampBytes != null ? pw.MemoryImage(stampBytes) : null;
+
+    final photoBytes = await AppUtils.loadAppImageBytes(student.photoPath);
+    final studentPhoto = photoBytes != null ? pw.MemoryImage(photoBytes) : null;
+
+    final docEntries = <MapEntry<String, pw.ImageProvider>>[];
+    if (student.aadhaarDocPath != null && student.aadhaarDocPath!.trim().isNotEmpty) {
+      final aadhaarBytes = await AppUtils.loadAppImageBytes(student.aadhaarDocPath);
+      if (aadhaarBytes != null) {
+        docEntries.add(MapEntry('Aadhaar / ID Card', pw.MemoryImage(aadhaarBytes)));
+      }
+    }
+    for (final cDoc in student.customDocuments) {
+      final bytes = await AppUtils.loadAppImageBytes(cDoc.photoPath);
+      if (bytes != null) {
+        docEntries.add(MapEntry(cDoc.name, pw.MemoryImage(bytes)));
+      }
+    }
+
+    final totalFee = fee?.totalFees ?? student.totalFees;
+    final paidFee = fee?.paidFees ?? student.paidFees;
+    final dueFee = fee?.remainingFees ?? (totalFee - paidFee).clamp(0.0, double.infinity);
+
+    int attTotal = 0, attPresent = 0;
+    (attendance ?? const <String, dynamic>{}).forEach((_, val) {
+      final status = (val is Map ? (val[student.id] ?? val[student.studentId] ?? '') : val).toString().toLowerCase();
+      if (status.isNotEmpty) {
+        attTotal++;
+        if (status == 'present') attPresent++;
+      }
+    });
+    final attPct = attTotal > 0 ? '${((attPresent / attTotal) * 100).toStringAsFixed(1)}%' : 'N/A';
+
+    final latestResult = (results != null && results.isNotEmpty) ? results.first : null;
+
+    final doc = pw.Document();
+
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(22),
+        build: (pw.Context ctx) {
+          return pw.Container(
+            padding: const pw.EdgeInsets.all(16),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: primaryNavy, width: 2),
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+              children: [
+                pw.Center(
+                  child: pw.Column(
+                    children: [
+                      if (logoImage != null) ...[
+                        pw.Image(logoImage, width: 42, height: 42, fit: pw.BoxFit.contain),
+                        pw.SizedBox(height: 5),
+                      ],
+                      pw.Text(
+                        (settings.instituteName.isNotEmpty ? settings.instituteName : 'MISSION NAVODAYA PUBLIC SCHOOL').toUpperCase(),
+                        style: pw.TextStyle(font: ttfBold, fontSize: 16, color: primaryNavy),
+                        textAlign: pw.TextAlign.center,
+                      ),
+                      if (settings.address.isNotEmpty) ...[
+                        pw.SizedBox(height: 2),
+                        pw.Text(
+                          settings.address,
+                          style: pw.TextStyle(font: ttf, fontSize: 8.5, color: textMuted),
+                          textAlign: pw.TextAlign.center,
+                        ),
+                      ],
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        'Affiliation: ${(settings.affiliationNumber != null && settings.affiliationNumber!.isNotEmpty) ? settings.affiliationNumber! : "Recognized"}'
+                        '${settings.mobile.isNotEmpty ? " • Helpline: ${settings.mobile}" : ""}',
+                        style: pw.TextStyle(font: ttf, fontSize: 8, color: textMuted),
+                        textAlign: pw.TextAlign.center,
+                      ),
+                      pw.SizedBox(height: 8),
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 18, vertical: 4.5),
+                        decoration: const pw.BoxDecoration(
+                          color: primaryNavy,
+                          borderRadius: pw.BorderRadius.all(pw.Radius.circular(12)),
+                        ),
+                        child: pw.Text(
+                          'STUDENT PROFILE & ADMISSION RECORD',
+                          style: pw.TextStyle(font: ttfBold, fontSize: 9, color: goldText, letterSpacing: 0.8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                pw.SizedBox(height: 8),
+                pw.Divider(color: primaryNavy, thickness: 1),
+                pw.SizedBox(height: 8),
+
+                // ─── Top Student Identity + Framed Photo ─────────────────
+                pw.Container(
+                  padding: const pw.EdgeInsets.all(12),
+                  decoration: pw.BoxDecoration(
+                    color: cardBg,
+                    border: pw.Border.all(color: borderLight, width: 1),
+                    borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+                  ),
+                  child: pw.Row(
+                    crossAxisAlignment: pw.CrossAxisAlignment.center,
+                    children: [
+                      pw.Expanded(
+                        child: pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text(
+                              student.name.toUpperCase(),
+                              style: pw.TextStyle(font: ttfBold, fontSize: 14, color: primaryNavy),
+                            ),
+                            pw.SizedBox(height: 5),
+                            _buildInfoRow('Admission No:', student.admissionNumber.isNotEmpty ? student.admissionNumber : '—', ttf, ttfBold, isHighlight: true),
+                            pw.SizedBox(height: 3),
+                            _buildInfoRow('Student ID:', student.studentId, ttf, ttfBold),
+                            pw.SizedBox(height: 3),
+                            _buildInfoRow('Class / Course:', student.displayClass, ttf, ttfBold),
+                            pw.SizedBox(height: 3),
+                            _buildInfoRow('Roll Number:', student.rollNumber ?? 'N/A', ttf, ttfBold),
+                            pw.SizedBox(height: 3),
+                            _buildInfoRow('Session / Status:', '${student.session ?? settings.currentSession} • ${student.statusLabel}', ttf, ttfBold),
+                          ],
+                        ),
+                      ),
+                      pw.SizedBox(width: 14),
+                      pw.Container(
+                        width: 78,
+                        height: 94,
+                        padding: const pw.EdgeInsets.all(3),
+                        decoration: pw.BoxDecoration(
+                          color: PdfColors.white,
+                          border: pw.Border.all(color: primaryNavy, width: 1.2),
+                          borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+                        ),
+                        child: studentPhoto != null
+                            ? pw.ClipRRect(
+                                horizontalRadius: 4,
+                                verticalRadius: 4,
+                                child: pw.Image(studentPhoto, fit: pw.BoxFit.cover),
+                              )
+                            : pw.Center(
+                                child: pw.Text(
+                                  AppUtils.getInitials(student.name),
+                                  style: pw.TextStyle(font: ttfBold, fontSize: 22, color: primaryNavy),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                pw.SizedBox(height: 12),
+                pw.Text(
+                  'PERSONAL, FAMILY & ADMISSION DETAILS',
+                  style: pw.TextStyle(font: ttfBold, fontSize: 9, color: primaryNavy),
+                ),
+                pw.SizedBox(height: 5),
+
+                pw.Table(
+                  border: pw.TableBorder.all(color: borderLight, width: 0.6),
+                  columnWidths: const {
+                    0: pw.FlexColumnWidth(1.2),
+                    1: pw.FlexColumnWidth(2.0),
+                    2: pw.FlexColumnWidth(1.2),
+                    3: pw.FlexColumnWidth(2.0),
+                  },
+                  children: [
+                    _buildDetailPairRow("Father's Name", student.fatherName.isNotEmpty ? student.fatherName : '—', "Mother's Name", (student.motherName?.isNotEmpty == true) ? student.motherName! : '—', ttf, ttfBold),
+                    _buildDetailPairRow('Date of Birth', AppUtils.formatDate(student.dob), 'Gender', student.gender.isNotEmpty ? student.gender : '—', ttf, ttfBold),
+                    _buildDetailPairRow('Mobile No.', student.mobile.isNotEmpty ? student.mobile : '—', 'Alt. Mobile', (student.alternateMobile?.isNotEmpty == true) ? student.alternateMobile! : '—', ttf, ttfBold),
+                    _buildDetailPairRow('Aadhaar / ID', (student.aadhaarNumber?.isNotEmpty == true) ? student.aadhaarNumber! : '—', 'Email', (student.email?.isNotEmpty == true) ? student.email! : '—', ttf, ttfBold),
+                    _buildDetailPairRow('Admission Date', AppUtils.formatDate(student.admissionDate), 'Enrollment Type', student.studentType.toUpperCase(), ttf, ttfBold),
+                    _buildDetailPairRow('Registered On', DateFormat('dd MMM yyyy').format(student.createdAt), 'Registered By', student.createdBy ?? 'Principal', ttf, ttfBold),
+                  ],
+                ),
+
+                pw.SizedBox(height: 5),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: pw.BoxDecoration(
+                    color: cardBg,
+                    border: pw.Border.all(color: borderLight, width: 0.6),
+                    borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+                  ),
+                  child: pw.Row(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.SizedBox(
+                        width: 78,
+                        child: pw.Text('Address:', style: pw.TextStyle(font: ttfBold, fontSize: 8, color: textMuted)),
+                      ),
+                      pw.Expanded(
+                        child: pw.Text(
+                          student.address.isNotEmpty ? student.address : '—',
+                          style: pw.TextStyle(font: ttfBold, fontSize: 8.5, color: textDark),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                pw.SizedBox(height: 12),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: pw.BoxDecoration(
+                    color: totalBg,
+                    border: pw.Border.all(color: primaryNavy, width: 0.8),
+                    borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'FEE & ACADEMIC SNAPSHOT',
+                        style: pw.TextStyle(font: ttfBold, fontSize: 8.5, color: primaryNavy),
+                      ),
+                      pw.SizedBox(height: 5),
+                      pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                        children: [
+                          pw.Text('Total Fee: Rs. ${totalFee.toStringAsFixed(0)}', style: pw.TextStyle(font: ttfBold, fontSize: 8.5, color: textDark)),
+                          pw.Text('Paid: Rs. ${paidFee.toStringAsFixed(0)}', style: pw.TextStyle(font: ttfBold, fontSize: 8.5, color: passText)),
+                          pw.Text('Balance: Rs. ${dueFee.toStringAsFixed(0)}', style: pw.TextStyle(font: ttfBold, fontSize: 8.5, color: dueFee > 0 ? failText : passText)),
+                          pw.Text('Attendance: $attPct', style: pw.TextStyle(font: ttfBold, fontSize: 8.5, color: primaryNavy)),
+                        ],
+                      ),
+                      if (latestResult != null) ...[
+                        pw.SizedBox(height: 4),
+                        pw.Text(
+                          'Latest Exam: ${latestResult.examName} (${latestResult.overallPercentage.toStringAsFixed(1)}% • Grade ${latestResult.overallGrade})',
+                          style: pw.TextStyle(font: ttf, fontSize: 8, color: textMuted),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+                if (docEntries.isNotEmpty) ...[
+                  pw.SizedBox(height: 8),
+                  pw.Text(
+                    'Attached Documents (${docEntries.length}): ${docEntries.map((e) => e.key).join(", ")} — See Attached Page(s)',
+                    style: pw.TextStyle(font: ttfBold, fontSize: 7.5, color: textMuted),
+                  ),
+                ],
+
+                pw.Spacer(),
+
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Column(
+                      children: [
+                        pw.Container(width: 115, height: 1, color: textDark),
+                        pw.SizedBox(height: 3),
+                        pw.Text('PARENT / GUARDIAN SIGN', style: pw.TextStyle(font: ttfBold, fontSize: 7.5, color: textMuted)),
+                      ],
+                    ),
+                    pw.Column(
+                      children: [
+                        pw.Container(width: 115, height: 1, color: textDark),
+                        pw.SizedBox(height: 3),
+                        pw.Text('ADMISSION INCHARGE', style: pw.TextStyle(font: ttfBold, fontSize: 7.5, color: textMuted)),
+                      ],
+                    ),
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.center,
+                      children: [
+                        pw.Container(
+                          width: 115,
+                          height: 40,
+                          child: pw.Stack(
+                            alignment: pw.Alignment.center,
+                            children: [
+                              if (stampImage != null)
+                                pw.Opacity(
+                                  opacity: 0.88,
+                                  child: pw.Image(stampImage, width: 36, height: 36, fit: pw.BoxFit.contain),
+                                ),
+                              if (sigImage != null)
+                                pw.Image(sigImage, width: 96, height: 26, fit: pw.BoxFit.contain),
+                            ],
+                          ),
+                        ),
+                        pw.Container(width: 115, height: 1, color: textDark),
+                        pw.SizedBox(height: 3),
+                        pw.Text('PRINCIPAL SIGN', style: pw.TextStyle(font: ttfBold, fontSize: 7.5, color: textMuted)),
+                      ],
+                    ),
+                  ],
+                ),
+
+                pw.SizedBox(height: 6),
+                pw.Center(
+                  child: pw.Text(
+                    'Generated on: ${DateFormat("dd/MM/yyyy").format(DateTime.now())}  |  Official Admission & Profile Record',
+                    style: pw.TextStyle(font: ttf, fontSize: 7, color: textMuted),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    if (docEntries.isNotEmpty) {
+      for (var offset = 0; offset < docEntries.length; offset += 4) {
+        final pageDocs = docEntries.skip(offset).take(4).toList();
+        doc.addPage(
+          pw.Page(
+            pageFormat: PdfPageFormat.a4,
+            margin: const pw.EdgeInsets.all(22),
+            build: (ctx) => pw.Container(
+              padding: const pw.EdgeInsets.all(14),
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: primaryNavy, width: 1.5),
+                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                children: [
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'VERIFICATION DOCUMENTS — ${student.name.toUpperCase()}',
+                        style: pw.TextStyle(font: ttfBold, fontSize: 11, color: primaryNavy),
+                      ),
+                      pw.Text(
+                        'Adm No: ${student.admissionNumber}',
+                        style: pw.TextStyle(font: ttfBold, fontSize: 9, color: textMuted),
+                      ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 6),
+                  pw.Divider(color: borderLight),
+                  pw.SizedBox(height: 10),
+                  pw.Wrap(
+                    spacing: 12,
+                    runSpacing: 14,
+                    children: pageDocs.map((entry) {
+                      return pw.Container(
+                        width: 245,
+                        height: 315,
+                        padding: const pw.EdgeInsets.all(8),
+                        decoration: pw.BoxDecoration(
+                          color: cardBg,
+                          border: pw.Border.all(color: borderLight, width: 0.8),
+                          borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+                        ),
+                        child: pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                          children: [
+                            pw.Container(
+                              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              decoration: const pw.BoxDecoration(
+                                color: primaryNavy,
+                                borderRadius: pw.BorderRadius.all(pw.Radius.circular(4)),
+                              ),
+                              child: pw.Text(
+                                entry.key.toUpperCase(),
+                                style: pw.TextStyle(font: ttfBold, fontSize: 8, color: goldText),
+                                textAlign: pw.TextAlign.center,
+                              ),
+                            ),
+                            pw.SizedBox(height: 6),
+                            pw.Expanded(
+                              child: pw.Center(
+                                child: pw.Image(entry.value, fit: pw.BoxFit.contain),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
+    return doc;
+  }
+
+  pw.TableRow _buildDetailPairRow(
+    String k1,
+    String v1,
+    String k2,
+    String v2,
+    pw.Font normal,
+    pw.Font bold,
+  ) {
+    return pw.TableRow(
+      children: [
+        pw.Container(
+          color: cardBg,
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: pw.Text(k1, style: pw.TextStyle(font: bold, fontSize: 7.5, color: textMuted)),
+        ),
+        pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: pw.Text(v1, style: pw.TextStyle(font: bold, fontSize: 8, color: textDark)),
+        ),
+        pw.Container(
+          color: cardBg,
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: pw.Text(k2, style: pw.TextStyle(font: bold, fontSize: 7.5, color: textMuted)),
+        ),
+        pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: pw.Text(v2, style: pw.TextStyle(font: bold, fontSize: 8, color: textDark)),
+        ),
+      ],
+    );
+  }
+
   // ─── Print / Layout PDF ───────────────────────────────────────────────────
   Future<void> printReport({
     required StudentModel student,
