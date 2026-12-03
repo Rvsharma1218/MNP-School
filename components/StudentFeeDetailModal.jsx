@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useSchoolStore, getStudentMonthLedger } from '../lib/store';
+import { useSchoolStore, getStudentMonthLedger, calculateStudentFeeMetrics } from '../lib/store';
 import {
   X, ChevronLeft, ChevronRight, Save, Calendar, CreditCard,
   Receipt, Printer, MessageSquare, CheckCircle, Clock, AlertCircle,
@@ -285,9 +285,21 @@ export default function StudentFeeDetailModal({ student, isOpen, onClose }) {
     const currentMonthly = { ...(currentStudent.monthlyParticulars || {}) };
     delete currentMonthly[monthKey];
 
-    const updatedStudent = {
+    const draftStudent = {
       ...currentStudent,
       monthlyParticulars: currentMonthly
+    };
+    delete draftStudent.remainingFees;
+    delete draftStudent.totalPending;
+    const dynamicMetrics = calculateStudentFeeMetrics(draftStudent, payments);
+
+    const updatedStudent = {
+      ...draftStudent,
+      totalFees: dynamicMetrics.setTotalFees,
+      totalFee: dynamicMetrics.setTotalFees,
+      remainingFees: dynamicMetrics.currentDue,
+      totalPending: dynamicMetrics.currentDue,
+      feeStatus: dynamicMetrics.feeStatus
     };
     updateStudent(currentStudent.id, updatedStudent);
     setShowResetConfirm(false);
@@ -306,7 +318,7 @@ export default function StudentFeeDetailModal({ student, isOpen, onClose }) {
 
     const tFee = Number(particulars.tuitionFee) || Number(currentStudent.monthlyFee) || 0;
     const currentMonthly = currentStudent.monthlyParticulars || {};
-    const updatedStudent = {
+    const draftStudent = {
       ...currentStudent,
       monthlyFee: tFee,
       feeStructure: {
@@ -324,6 +336,18 @@ export default function StudentFeeDetailModal({ student, isOpen, onClose }) {
           monthName: monthYearLabel
         }
       }
+    };
+    delete draftStudent.remainingFees;
+    delete draftStudent.totalPending;
+    const dynamicMetrics = calculateStudentFeeMetrics(draftStudent, payments);
+
+    const updatedStudent = {
+      ...draftStudent,
+      totalFees: dynamicMetrics.setTotalFees,
+      totalFee: dynamicMetrics.setTotalFees,
+      remainingFees: dynamicMetrics.currentDue,
+      totalPending: dynamicMetrics.currentDue,
+      feeStatus: dynamicMetrics.feeStatus
     };
     updateStudent(currentStudent.id, updatedStudent);
     showToast(`Fee Particulars for ${monthYearLabel} saved! Total Demand: ₹${totalDueForMonth.toLocaleString('en-IN')}`, "success");
@@ -686,7 +710,7 @@ export default function StudentFeeDetailModal({ student, isOpen, onClose }) {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               {[
-                { label: 'Admission Fee', key: 'admissionFee' },
+                { label: 'Registration Fee', key: 'admissionFee' },
                 { label: 'Tuition Fee', key: 'tuitionFee' },
                 { label: 'Examination Fee', key: 'examinationFee' },
                 { label: 'Previous Dues (Carry/Initial)', key: 'previousDues', readOnly: false, highlight: true },

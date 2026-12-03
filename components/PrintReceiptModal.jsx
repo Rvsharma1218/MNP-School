@@ -106,7 +106,7 @@ export default function PrintReceiptModal({ payment, student, onClose }) {
     : (Number(payment.previousDue) || Number(student.previousDue) || 0);
 
   const particularsList = [
-    { sn: 1, label: 'Admission Fee', amount: mp.admissionFee || 0 },
+    { sn: 1, label: 'Registration Fee', amount: mp.admissionFee || 0 },
     { sn: 2, label: 'Tuition Fee', amount: resolvedTuition },
     { sn: 3, label: 'Examination Fee', amount: mp.examinationFee || 0 },
     { sn: 4, label: 'Previous Dues', amount: resolvedPrevDue },

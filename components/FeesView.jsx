@@ -348,7 +348,7 @@ export default function FeesView() {
 
   const feeHeadItems = [
     { label: 'Tuition Fee', val: feeHeadTotals.tuitionFee, color: 'bg-[#0051d5]' },
-    { label: 'Admission Fee', val: feeHeadTotals.admissionFee, color: 'bg-[#1f108e]' },
+    { label: 'Registration Fee', val: feeHeadTotals.admissionFee, color: 'bg-[#1f108e]' },
     { label: 'Examination Fee', val: feeHeadTotals.examinationFee, color: 'bg-amber-500' },
     { label: 'Transport / Bus Fee', val: feeHeadTotals.transportFee, color: 'bg-blue-600' },
     { label: 'Previous Dues', val: feeHeadTotals.previousDues, color: 'bg-rose-500' },

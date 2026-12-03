@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useSchoolStore } from '../lib/store';
+import { useSchoolStore, calculateStudentFeeMetrics, getStudentMonthLedger } from '../lib/store';
 import { exportSingleResultPDF, exportSingleAdmitCardPDF } from '../lib/exportUtils';
 import {
   X,
@@ -104,6 +104,7 @@ const formatCreatedBy = (createdBy) => {
 
 export default function StudentProfileModal({ student, onClose }) {
   const {
+    students,
     settings,
     payments,
     attendance,
@@ -156,6 +157,57 @@ export default function StudentProfileModal({ student, onClose }) {
       return true;
     });
   }, [results, student]);
+
+  const liveStudent = student
+    ? (students.find(s => s.id === student.id || (student.studentId && s.studentId === student.studentId)) || student)
+    : null;
+
+  const feeMetrics = useMemo(
+    () => (liveStudent ? calculateStudentFeeMetrics(liveStudent, payments) : { setTotalFees: 0, totalPaid: 0, currentDue: 0, monthlyFee: 0 }),
+    [liveStudent, payments]
+  );
+
+  const currentMonthParticulars = useMemo(() => {
+    if (!liveStudent) return null;
+    const ledger = getStudentMonthLedger(liveStudent, payments);
+    const now = new Date();
+    const currKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const mpMap = liveStudent.monthlyParticulars || {};
+    const savedKeys = Object.keys(mpMap).sort();
+    const activeKey = mpMap[currKey] ? currKey : (ledger[currKey] ? currKey : (savedKeys.length > 0 ? savedKeys[savedKeys.length - 1] : currKey));
+    const mp = mpMap[activeKey] || ledger[activeKey] || {};
+    const monthEntry = ledger[activeKey] || {};
+    const headDefs = [
+      { key: 'admissionFee', label: 'Registration Fee' },
+      { key: 'tuitionFee', label: 'Tuition Fee' },
+      { key: 'examinationFee', label: 'Examination Fee' },
+      { key: 'previousDues', altKey: 'previousDue', label: 'Previous Dues' },
+      { key: 'gameFee', label: 'Game Fee' },
+      { key: 'reAdmissionFee', label: 'Re-Admission Fee' },
+      { key: 'developmentFee', label: 'Development Fee' },
+      { key: 'schoolId', altKey: 'schoolIdFee', label: 'School ID' },
+      { key: 'tieBagBelt', altKey: 'tieBagBeltFee', label: 'Tie, Bag, Belt' },
+      { key: 'backDues', label: 'Back Dues' },
+      { key: 'transportFee', label: 'Transport Fee' },
+      { key: 'otherFee', label: 'Other Fee' },
+      { key: 'lateFine', label: 'Late Fine' },
+    ];
+    const items = headDefs
+      .map(h => ({
+        key: h.key,
+        label: h.label,
+        amount: Number(mp[h.key] ?? (h.altKey ? mp[h.altKey] : 0) ?? monthEntry[h.key] ?? 0) || 0,
+      }))
+      .filter(i => i.amount > 0);
+    const totalDue = Number(mp.totalDue) || Number(monthEntry.totalDueThisMonth) || items.reduce((s, i) => s + i.amount, 0);
+    return {
+      monthKey: activeKey,
+      monthLabel: mp.monthName || monthEntry.monthName || activeKey,
+      items,
+      totalDue,
+      paidInMonth: Number(monthEntry.paidInMonth) || 0,
+    };
+  }, [liveStudent, payments]);
 
   if (!student) return null;
 
@@ -287,14 +339,16 @@ export default function StudentProfileModal({ student, onClose }) {
   );
 
   // Real-time calculated financial metrics
-  const totalExpectedFees = Number(student.totalFees) > 0 ? Number(student.totalFees) : 0;
-  const realPaidFees = studentPayments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0) || Number(student.paidFees) || 0;
-  const realPendingDue = Math.max(0, totalExpectedFees - realPaidFees);
-  const fsTuition = Number(student.feeStructure?.tuitionFee);
+  const totalExpectedFees = Number(feeMetrics.setTotalFees) > 0
+    ? Number(feeMetrics.setTotalFees)
+    : (Number(liveStudent?.totalFees) > 0 ? Number(liveStudent.totalFees) : 0);
+  const realPaidFees = studentPayments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0) || Number(feeMetrics.totalPaid) || Number(liveStudent?.paidFees) || 0;
+  const realPendingDue = feeMetrics.currentDue !== undefined ? Number(feeMetrics.currentDue) : Math.max(0, totalExpectedFees - realPaidFees);
+  const fsTuition = Number(liveStudent?.feeStructure?.tuitionFee);
   const monthlyTuition = (!isNaN(fsTuition) && fsTuition > 0)
     ? fsTuition
-    : (Number(student.monthlyFee) > 0 ? Number(student.monthlyFee) : 0);
-  const feeDueDay = student.feeStructure?.dueDay || 10;
+    : (Number(liveStudent?.monthlyFee) > 0 ? Number(liveStudent.monthlyFee) : 0);
+  const feeDueDay = liveStudent?.feeStructure?.dueDay || 10;
 
   // Attendance stats for this student
   let totalMarked = 0;
@@ -682,14 +736,36 @@ export default function StudentProfileModal({ student, onClose }) {
                   type="button"
                   onClick={() => {
                     setIsFeeDetailSelectorOpen(false);
-                    setFeeDetailStudent(student);
+                    setFeeDetailStudent(liveStudent);
                   }}
                   className="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Collect Payment</span>
+                  <span>Manage Fees / Collect</span>
                 </button>
               </div>
+
+              {currentMonthParticulars && currentMonthParticulars.items.length > 0 && (
+                <div className="rounded-xl border border-indigo-500/25 bg-indigo-500/5 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-black text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Saved Fee Particulars ({currentMonthParticulars.monthLabel})</span>
+                    </div>
+                    <span className="text-xs font-black text-text">
+                      Total: ₹{currentMonthParticulars.totalDue.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {currentMonthParticulars.items.map(item => (
+                      <div key={item.key} className="px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-surface border border-border/70 flex items-center justify-between text-[11px]">
+                        <span className="text-text-secondary font-semibold truncate mr-2">{item.label}</span>
+                        <span className="font-black text-text shrink-0">₹{item.amount.toLocaleString('en-IN')}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {studentPayments.length === 0 ? (
                 <div className="p-8 text-center bg-surface2/30 rounded-xl border border-dashed border-border text-text-muted text-xs">
@@ -717,7 +793,7 @@ export default function StudentProfileModal({ student, onClose }) {
                         </span>
                         <button
                           type="button"
-                          onClick={() => openWhatsAppReceiptShare(pay, student, settings, payments)}
+                          onClick={() => openWhatsAppReceiptShare(pay, liveStudent, settings, payments)}
                           className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer transition-colors"
                           title="Share Receipt on WhatsApp"
                         >
@@ -725,7 +801,7 @@ export default function StudentProfileModal({ student, onClose }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => exportReceiptPDF(pay, student, settings, payments)}
+                          onClick={() => exportReceiptPDF(pay, liveStudent, settings, payments)}
                           className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 cursor-pointer transition-colors"
                           title="Download Receipt PDF"
                         >
@@ -733,7 +809,7 @@ export default function StudentProfileModal({ student, onClose }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setPrintReceiptData({ payment: pay, student, settings })}
+                          onClick={() => setPrintReceiptData({ payment: pay, student: liveStudent, settings })}
                           className="p-1.5 rounded-lg bg-surface2 hover:bg-surface2/80 text-text-secondary hover:text-text cursor-pointer transition-colors"
                           title="Print Receipt Slip"
                         >
