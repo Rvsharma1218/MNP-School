@@ -10,7 +10,7 @@ import {
   ShieldCheck, UserCheck, School, Sun, Moon, Zap,
   ChevronRight, ChevronLeft, Plus, FileText, Megaphone, X,
   Building2, Calendar, Sparkles,
-  HelpCircle, MessageSquare
+  HelpCircle, MessageSquare, Bus, Activity, Globe
 } from 'lucide-react';
 
 function NavBtn({ icon: Icon, label, badge, active, onClick, iconColor, collapsed }) {
@@ -165,12 +165,21 @@ export default function Sidebar({ isOpen, onClose, collapsed, onCollapseChange }
                 {!isPrincipal && teacherPermissions?.canExportReports && (
                   <NavBtn icon={FileSpreadsheet} label={t('reports', lang)} active={currentPath === '/reports'} onClick={() => nav('reports')} collapsed={collapsed} />
                 )}
+                {!isPrincipal && teacherPermissions?.canViewTransport && (
+                  <NavBtn icon={Bus} label={lang === 'hi' ? 'परिवहन' : 'Transport'} active={currentPath === '/transport'} onClick={() => nav('transport')} collapsed={collapsed} />
+                )}
+                {!isPrincipal && teacherPermissions?.canViewSchoolStatus && (
+                  <NavBtn icon={Activity} label={lang === 'hi' ? 'स्कूल स्थिति' : 'School Status'} active={currentPath === '/school-status'} onClick={() => nav('school-status')} collapsed={collapsed} />
+                )}
 
                 {/* Administrative / Principal Only */}
                 {isPrincipal && (
                   <>
                     <SectionLabel collapsed={collapsed}>{lang === 'hi' ? 'प्रशासन' : 'Administration'}</SectionLabel>
                     <NavBtn icon={CreditCard} label={t('fees', lang)} badge={stats.defaultersCount > 0 ? `${stats.defaultersCount} dues` : undefined} active={currentPath === '/fees'} onClick={() => nav('fees')} collapsed={collapsed} />
+                    <NavBtn icon={Bus} label={lang === 'hi' ? 'परिवहन (बस)' : 'Transport'} active={currentPath === '/transport'} onClick={() => nav('transport')} collapsed={collapsed} />
+                    <NavBtn icon={Activity} label={lang === 'hi' ? 'दैनिक स्थिति' : 'School Status'} active={currentPath === '/school-status'} onClick={() => nav('school-status')} collapsed={collapsed} />
+                    <NavBtn icon={Globe} label={lang === 'hi' ? 'वेबसाइट CMS' : 'Website CMS'} badge="Live" active={currentPath === '/website-cms'} onClick={() => nav('website-cms')} collapsed={collapsed} />
                     <NavBtn icon={GraduationCap} label={t('teachers', lang)} active={currentPath === '/teachers'} onClick={() => nav('teachers')} collapsed={collapsed} />
                     <NavBtn
                       icon={ShieldCheck}

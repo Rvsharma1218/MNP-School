@@ -29,6 +29,9 @@ const UserManagementView = dynamic(() => import('../components/UserManagementVie
 const ProfileView = dynamic(() => import('../components/ProfileView'), { ssr: false });
 const ParentPortalView = dynamic(() => import('../components/ParentPortalView'), { ssr: false });
 const ParentComplaintsView = dynamic(() => import('../components/ParentComplaintsView'), { ssr: false });
+const TransportView = dynamic(() => import('../components/TransportView'), { ssr: false });
+const SchoolStatusView = dynamic(() => import('../components/SchoolStatusView'), { ssr: false });
+const WebsiteCmsView = dynamic(() => import('../components/WebsiteCmsView'), { ssr: false });
 const SetupWizardView = dynamic(() => import('../components/SetupWizardView'), { ssr: false });
 const AccessDeniedView = dynamic(() => import('../components/AccessDeniedView'), { ssr: false });
 const ForgotPasswordView = dynamic(() => import('../components/ForgotPasswordView'), { ssr: false });
@@ -57,7 +60,8 @@ const KNOWN_APP_PATHS = [
   '/', '/dashboard', '/notices', '/students', '/fees', '/attendance',
   '/results', '/idcards', '/admitcards', '/timetable', '/classes',
   '/teachers', '/reports', '/documents', '/import-export', '/qrscanner',
-  '/scanner', '/users', '/profile', '/complaints', '/access-denied'
+  '/scanner', '/users', '/profile', '/complaints', '/transport',
+  '/school-status', '/website-cms', '/access-denied'
 ];
 
 function AppContent() {
@@ -425,6 +429,9 @@ function AppContent() {
             {cleanPath === '/users' && (isPrincipal ? <UserManagementView /> : <AccessDeniedView />)}
             {cleanPath === '/profile' && <ProfileView />}
             {cleanPath === '/complaints' && <ParentComplaintsView />}
+            {cleanPath === '/transport' && ((isPrincipal || teacherPermissions?.canViewTransport) ? <SafeView><TransportView /></SafeView> : <AccessDeniedView />)}
+            {cleanPath === '/school-status' && ((isPrincipal || teacherPermissions?.canViewSchoolStatus) ? <SafeView><SchoolStatusView /></SafeView> : <AccessDeniedView />)}
+            {cleanPath === '/website-cms' && (isPrincipal ? <SafeView><WebsiteCmsView /></SafeView> : <AccessDeniedView />)}
             {cleanPath === '/access-denied' && <AccessDeniedView />}
             {!KNOWN_APP_PATHS.includes(cleanPath) && !cleanPath.startsWith('/settings') && <DashboardView />}
           </div>
