@@ -1,5 +1,6 @@
 import { Inter } from "next/font/google";
 import "./globals.css";
+import SiteAnalytics from "../components/SiteAnalytics";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -336,7 +337,10 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schoolJsonLd) }}
         />
       </head>
-      <body className={`${inter.className} antialiased`}>{children}</body>
+      <body className={`${inter.className} antialiased`}>
+        {children}
+        <SiteAnalytics />
+      </body>
     </html>
   );
 }

@@ -10,6 +10,7 @@ import {
   Calendar, MapPin
 } from 'lucide-react';
 import { openWhatsAppFeeReminder } from '../lib/exportUtils';
+import VisitorStatsCard from './VisitorStatsCard';
 
 function CompactKpiCard({ icon: Icon, iconColor, iconBg, label, value, sub, badge, badgeColor, onClick }) {
   return (
@@ -268,6 +269,8 @@ export default function DashboardView() {
               </button>
             </div>
           </div>
+
+          <VisitorStatsCard />
         </div>
       ) : (
         <div className="space-y-3.5">
